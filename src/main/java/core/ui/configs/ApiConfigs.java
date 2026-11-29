@@ -10,7 +10,7 @@ import static java.lang.System.out;
 public class ApiConfigs {
 
     public static void checkApiKeys() {
-        Dotenv dotenv = Dotenv.load();
+        Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
         message("API Status:", getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::print);
 
         for (String name : apiKeyNames) {
