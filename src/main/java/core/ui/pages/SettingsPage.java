@@ -17,13 +17,6 @@ import static java.lang.System.out;
 
 public class SettingsPage extends Page {
 
-    private static final String API_KEY;
-
-    static {
-        Dotenv dotenv = Dotenv.load();
-        API_KEY = dotenv.get("OPEN_WEATHER_API_KEY");
-    }
-
     private final String[][] commands = {
             {"Memory", "m"},
             {"CPU", "c"},
