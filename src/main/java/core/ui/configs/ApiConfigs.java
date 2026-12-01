@@ -2,6 +2,8 @@ package core.ui.configs;
 
 import io.github.cdimascio.dotenv.Dotenv;
 
+import java.util.Optional;
+
 import static core.CommandManager.apiKeyNames;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.TextConfigs.message;
@@ -9,14 +11,14 @@ import static java.lang.System.out;
 
 public class ApiConfigs {
 
+    private static Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
+
     public static void checkApiKeys() {
-        Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
         message("API Status:", getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::print);
 
         for (String name : apiKeyNames) {
-            String value = dotenv.get(name);
             String statusMark;
-            boolean present = value != null && !value.isBlank();
+            boolean present = getApiKey(name).isPresent();
 
             if (present) {
                 statusMark = "[" + getColor(getAcceptanceColor()) + "✓" + getColor(getLayoutColor()) + "]";
@@ -30,5 +32,9 @@ public class ApiConfigs {
                     getDefaultDelay(),
                     out::print);
         }
+    }
+
+    public static Optional<String> getApiKey(String name) {
+        return Optional.ofNullable(dotenv.get(name)).filter(s -> !s.isBlank());
     }
 }
