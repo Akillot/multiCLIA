@@ -2,14 +2,14 @@ package core.ui.pages;
 
 import com.sun.management.OperatingSystemMXBean;
 import core.Page;
-import io.github.cdimascio.dotenv.Dotenv;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.lang.management.ManagementFactory;
-import java.util.Objects;
+import java.util.Optional;
 
 import static core.CommandManager.*;
+import static core.ui.configs.ApiConfigs.getApiKey;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.*;
 import static core.ui.configs.TextConfigs.*;
@@ -102,24 +102,18 @@ public class SettingsPage extends Page {
     }
 
     private void displayApiSettings() {
-        Dotenv dotenv = Dotenv.load();
+        for (String name : apiKeyNames) {
+            Optional<String> key = getApiKey(name);
 
-        java.util.Map<String, String> keys = java.util.Map.of(
-                "OPEN_WEATHER_API_KEY", Objects.requireNonNull(dotenv.get("OPEN_WEATHER_API_KEY")),
-                "DEEPL_API_KEY", Objects.requireNonNull(dotenv.get("DEEPL_API_KEY")),
-                "OPENAI_API_KEY", Objects.requireNonNull(dotenv.get("OPENAI_API_KEY"))
-        );
-
-        keys.forEach((name, value) -> {
-            if (isApiKeyValid(value)) {
+            if (key.isPresent()) {
                 out.println(alignment(getDefaultTextAlignment())
                         + getColor(getLayoutColor()) + name + ": "
-                        + getColor(getMainColor()) + value);
+                        + getColor(getMainColor()) + key.get());
             } else {
                 out.println(alignment(getDefaultTextAlignment())
                         + getColor(getLayoutColor()) + name + " is missing or invalid.");
             }
-        });
+        }
 
         insertControlChars('n', 1);
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Do you want to change an API key? ["
@@ -134,7 +128,7 @@ public class SettingsPage extends Page {
 
             String keyName = scanner.nextLine().trim();
 
-            if (!keys.containsKey(keyName)) {
+            if (!apiKeyNames.contains(keyName)) {
                 insertControlChars('n', 1);
                 message("Unknown key name" + getColor(getLayoutColor()) + ". Update cancelled.",
                         getRejectionColor(),
