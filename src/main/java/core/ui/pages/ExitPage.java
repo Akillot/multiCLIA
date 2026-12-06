@@ -1,10 +1,8 @@
 package core.ui.pages;
 
-import org.jetbrains.annotations.NotNull;
-
+import static core.ui.configs.DisplayManager.readLine;
 import static core.CommandManager.*;
 import static core.ui.configs.AppearanceConfigs.*;
-import static core.ui.configs.DisplayManager.scanner;
 import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
@@ -22,40 +20,37 @@ public class ExitPage {
     }
 
     private static void displayExitPrompt() {
-        insertControlChars('n',1);
-        displayConfirmation(
-                "Enter", "y", "+", "to exit MultiCLIA and",
-                "n", "-", "to stay in",
-                getAcceptanceColor(),
-                getRejectionColor(),
-                getLayoutColor(),
-                getDefaultTextAlignment()
-        );
+        while (true) {
+            insertControlChars('n',1);
+            displayConfirmation(
+                    "Enter", "y", "+", "to exit MultiCLIA and",
+                    "n", "-", "to stay in",
+                    getAcceptanceColor(),
+                    getRejectionColor(),
+                    getLayoutColor(),
+                    getDefaultTextAlignment()
+            );
 
-        message("Are you sure?", getLayoutColor(),
-                getDefaultTextAlignment(),
-                getDefaultDelay(),
-                out::println);
+            message("Are you sure?", getLayoutColor(),
+                    getDefaultTextAlignment(),
+                    getDefaultDelay(),
+                    out::println);
 
-        out.print(alignment(getDefaultLogoAlignment()) + getColor(getLayoutColor()) + getSearchingArrow() + " ");
-        String answer = scanner.nextLine().toLowerCase();
+            out.print(alignment(getDefaultLogoAlignment()) + getColor(getLayoutColor()) + getSearchingArrow() + " ");
+            String answer = readLine().trim().toLowerCase();
 
-        processUserResponse(answer);
-    }
-
-    private static void processUserResponse(@NotNull String answer) {
-        if (answer.isEmpty()) {
-            displayExitPrompt();
-            return;
-        }
-
-        switch (answer) {
-            case "y", "+" -> terminateProgram();
-            case "n", "-" -> {
-                exitPageFormatting();
-                clearAndRestartApp();
+            switch (answer) {
+                case "y", "+" -> {
+                    terminateProgram();
+                    return;
+                }
+                case "n", "-" -> {
+                    exitPageFormatting();
+                    clearAndRestartApp();
+                    return;
+                }
+                default -> { }
             }
-            default -> displayExitPrompt();
         }
     }
 }

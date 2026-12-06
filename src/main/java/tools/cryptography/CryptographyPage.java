@@ -74,7 +74,7 @@ public class CryptographyPage extends Page {
                     getColor(getLayoutColor()) + getSearchingArrow(),
                     " ");
 
-            String input = scanner.nextLine().toLowerCase();
+            String input = readLine().toLowerCase();
 
             switch (input) {
                 case "encryption", "en" -> encryptionMenu();
@@ -106,7 +106,7 @@ public class CryptographyPage extends Page {
                 getColor(206) + "Chacha20" + getColor(getLayoutColor()) + "|" + getColor(206) + "3 " + getColor(getLayoutColor()) +
                 getColor(204) + "Blowfish" + getColor(getLayoutColor()) + "|" + getColor(204) + "4" + getColor(getLayoutColor()) + "]: ");
 
-        String algorithm = scanner.nextLine().toLowerCase();
+        String algorithm = readLine().toLowerCase();
         insertControlChars('n', 1);
 
         switch (algorithm) {
@@ -126,7 +126,7 @@ public class CryptographyPage extends Page {
                 getColor(206) + "Chacha20" + getColor(getLayoutColor()) + "|" + getColor(206) + "3 " + getColor(getLayoutColor()) +
                 getColor(204) + "Blowfish" + getColor(getLayoutColor()) + "|" + getColor(204) + "4" + getColor(getLayoutColor()) + "]: ");
 
-        String algorithm = scanner.nextLine().toLowerCase();
+        String algorithm = readLine().toLowerCase();
         insertControlChars('n', 1);
 
         switch (algorithm) {
@@ -142,7 +142,7 @@ public class CryptographyPage extends Page {
         try {
             out.print(alignment(getDefaultTextAlignment())
                     + getColor(getLayoutColor()) + "Enter plain text to encrypt: ");
-            String plainText = scanner.nextLine();
+            String plainText = readLine();
 
             KeyGenerator keyGen = KeyGenerator.getInstance("AES");
             keyGen.init(128);
@@ -184,10 +184,10 @@ public class CryptographyPage extends Page {
     private static void decryptAES() {
         try {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter encrypted text to decrypt: ");
-            String encryptedText = scanner.nextLine();
+            String encryptedText = readLine();
 
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Key [Base64 encoded]: ");
-            String base64Key = scanner.nextLine();
+            String base64Key = readLine();
 
             byte[] decodedKey = Base64.getDecoder().decode(base64Key);
             SecretKeySpec secretKey = new SecretKeySpec(decodedKey, "AES");
@@ -218,7 +218,7 @@ public class CryptographyPage extends Page {
     private static void encryptRSA() {
         try {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter plain text to encrypt: ");
-            String plainText = scanner.nextLine();
+            String plainText = readLine();
 
             KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
             keyGen.initialize(2048);
@@ -258,10 +258,10 @@ public class CryptographyPage extends Page {
     private static void decryptRSA() {
         try {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter encrypted text to decrypt: ");
-            String encryptedText = scanner.nextLine();
+            String encryptedText = readLine();
 
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter RSA private key [Base64]: ");
-            String base64PrivateKey = scanner.nextLine();
+            String base64PrivateKey = readLine();
 
             byte[] decodedKey = Base64.getDecoder().decode(base64PrivateKey);
             KeyFactory keyFactory = KeyFactory.getInstance("RSA");
@@ -293,7 +293,7 @@ public class CryptographyPage extends Page {
     private static void encryptChaCha20() {
         try {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter plain text to encrypt: ");
-            String plainText = scanner.nextLine();
+            String plainText = readLine();
             insertControlChars('n', 1);
 
             byte[] key = new byte[32];
@@ -345,13 +345,13 @@ public class CryptographyPage extends Page {
     private static void decryptChaCha20() {
         try {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter encrypted text to decrypt: ");
-            String encryptedText = scanner.nextLine();
+            String encryptedText = readLine();
 
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Key [Base64] encoded: ");
-            String base64Key = scanner.nextLine();
+            String base64Key = readLine();
 
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Nonce [Base64] encoded: ");
-            String base64Nonce = scanner.nextLine();
+            String base64Nonce = readLine();
 
             byte[] key = Base64.getDecoder().decode(base64Key);
             byte[] nonce = Base64.getDecoder().decode(base64Nonce);
@@ -384,7 +384,7 @@ public class CryptographyPage extends Page {
     private static void encryptBlowfish() {
         try {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter plain text to encrypt: ");
-            String plainText = scanner.nextLine();
+            String plainText = readLine();
 
             byte[] key = new byte[16];
             Random random = new Random();
@@ -424,10 +424,10 @@ public class CryptographyPage extends Page {
     private static void decryptBlowfish() {
         try {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter encrypted text to decrypt: ");
-            String encryptedText = scanner.nextLine();
+            String encryptedText = readLine();
 
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Key [Base64] encoded: ");
-            String base64Key = scanner.nextLine();
+            String base64Key = readLine();
 
             byte[] key = Base64.getDecoder().decode(base64Key);
 
@@ -459,7 +459,7 @@ public class CryptographyPage extends Page {
         try {
             insertControlChars('n', 1);
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter value to hash: ");
-            String inputText = scanner.nextLine();
+            String inputText = readLine();
 
             if(inputText.isEmpty()) {
                 message("The value should not to be empty.",
@@ -504,7 +504,7 @@ public class CryptographyPage extends Page {
                 out::print);
         try {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter length of password [1-80]: ");
-            passwordLength = scanner.nextInt();
+            passwordLength = Integer.parseInt(readLine().trim());
             if (passwordLength <= 0 || passwordLength > 80) {
                 message("Invalid password length. Please enter a number between 1 and 80.",
                         getLayoutColor(),
@@ -519,10 +519,8 @@ public class CryptographyPage extends Page {
                     getDefaultTextAlignment(),
                     getDefaultDelay(),
                     out::println);
-            scanner.nextLine();
+            return;
         }
-
-        scanner.nextLine();
 
         insertControlChars('n', 1);
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Password complexity ["
@@ -535,7 +533,7 @@ public class CryptographyPage extends Page {
                 + getColor(extraComplexityColor) + "extra" + getColor(getLayoutColor()) + "|"
                 + getColor(extraComplexityColor) + "4" + getColor(getLayoutColor()) + "]: ");
 
-        String passwordComplexity = scanner.nextLine().toLowerCase();
+        String passwordComplexity = readLine().toLowerCase();
         String generatedPassword = createPassword(passwordComplexity);
 
         if (generatedPassword != null) {

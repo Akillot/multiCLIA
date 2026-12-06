@@ -85,7 +85,7 @@ public class CommandHandler {
             case 15 -> new AsciiArtGenPage()::displayMenu;
             case 16 -> TranslatePage::displayTranslatePage;
 
-            default -> throw new InvalidCommandIndexException();
+            default -> throw new InvalidCommandIndexException(index);
         };
     }
 }

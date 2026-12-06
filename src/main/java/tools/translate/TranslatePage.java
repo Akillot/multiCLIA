@@ -1,13 +1,13 @@
 package tools.translate;
 
 import com.deepl.api.*;
-import io.github.cdimascio.dotenv.Dotenv;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.Scanner;
 
+import static core.ui.configs.DisplayManager.readLine;
 import static core.CommandManager.clearAndRestartApp;
+import static core.ui.configs.ApiConfigs.getApiKey;
 import static core.CommandManager.exitPageFormatting;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.clearTerminal;
@@ -16,8 +16,6 @@ import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
 public class TranslatePage {
-
-    private static final String API_KEY;
 
     @Setter @Getter
     private static int translatedTextColor = 219;
@@ -35,13 +33,18 @@ public class TranslatePage {
             "╚════════════════════════════════════════════════════════════════════════════════╝"
     };
 
-    static {
-        Dotenv dotenv = Dotenv.load();
-        API_KEY = dotenv.get("DEEPL_API_KEY");
-    }
-
     public static void displayTranslatePage() {
-        Scanner scanner = new Scanner(System.in);
+        if (getApiKey("DEEPL_API_KEY").isEmpty()) {
+            insertControlChars('n', 1);
+            message("DEEPL_API_KEY is not set" + getColor(getLayoutColor())
+                            + ". Add it in settings → api.",
+                    getRejectionColor(),
+                    getDefaultTextAlignment(),
+                    getDefaultDelay(),
+                    out::println);
+            return;
+        }
+
         marginBorder(1,2);
         clearTerminal();
         displayLogo(getDefaultTextAlignment(),TRANSLATE_ASCII_LOGO);
@@ -52,7 +55,7 @@ public class TranslatePage {
                     + getColor(getLayoutColor()) + "Enter text to translate [Enter "
                     + getColor(getMainColor()) + "q" + getColor(getLayoutColor()) + " to quit]: ");
 
-            String textToTranslate = scanner.nextLine();
+            String textToTranslate = readLine();
 
             if (textToTranslate.equalsIgnoreCase("q")
                     || textToTranslate.equalsIgnoreCase("quit")) {
@@ -68,7 +71,7 @@ public class TranslatePage {
                     + getColor(getMainColor()) + "UK"
                     + getColor(getLayoutColor()) + " for Ukrainian]: ");
 
-            String targetLanguage = scanner.nextLine().toUpperCase();
+            String targetLanguage = readLine().toUpperCase();
 
             try {
                 String translatedText = translateText(textToTranslate, targetLanguage);
@@ -90,7 +93,9 @@ public class TranslatePage {
     }
 
     private static String translateText(String text, String targetLanguage) throws Exception {
-        Translator translator = new Translator(API_KEY);
+        String apiKey = getApiKey("DEEPL_API_KEY")
+                .orElseThrow(() -> new IllegalStateException("DEEPL_API_KEY is not set"));
+        Translator translator = new Translator(apiKey);
         TextResult result = translator.translateText(text, null, targetLanguage);
         return result.getText();
     }

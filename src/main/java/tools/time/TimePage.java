@@ -8,8 +8,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
-import java.util.Scanner;
 
+import static core.ui.configs.DisplayManager.readLine;
 import static core.CommandManager.*;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.clearTerminal;
@@ -19,7 +19,6 @@ import static java.lang.System.out;
 
 public class TimePage extends Page {
 
-    private static final Scanner scanner = new Scanner(System.in);
     private String[][] commands = {
             {"Current time", "ct"},
             {"Calendar", "c"},
@@ -58,7 +57,7 @@ public class TimePage extends Page {
                     getColor(getLayoutColor()) + getSearchingArrow(),
                     " ");
 
-            String input = scanner.nextLine().toLowerCase();
+            String input = readLine().toLowerCase();
 
             switch (input) {
                 case "current time", "ct" -> displayCurrentTime();
@@ -120,7 +119,7 @@ public class TimePage extends Page {
                     + "Enter time in seconds (or '" + getColor(getMainColor())
                     + "q" + getColor(getLayoutColor()) + "' to close the timer): ");
 
-            String input = scanner.nextLine();
+            String input = readLine();
 
             if (exitCheck(input)) break;
 
@@ -217,7 +216,7 @@ public class TimePage extends Page {
                 getDefaultDelay(),
                 out::print);
 
-        scanner.nextLine();
+        readLine();
         long startTime = System.currentTimeMillis();
         message("Stopwatch: " + getColor(getAcceptanceColor()) + "started",
                 getLayoutColor(),
@@ -225,7 +224,7 @@ public class TimePage extends Page {
                 getDefaultDelay(),
                 out::print);
 
-        scanner.nextLine();
+        readLine();
         double elapsedTime = calculateElapsedTime(startTime);
         message("Stopwatch: " + getColor(getRejectionColor()) + "stopped",
                 getLayoutColor(),
@@ -258,7 +257,7 @@ public class TimePage extends Page {
                     + getColor(getLayoutColor()) + "/" + getColor(getMainColor()) + "Paris"
                     + getColor(getLayoutColor()) + "]: ");
 
-            String inputZone = scanner.nextLine().trim();
+            String inputZone = readLine().trim();
 
             if (exitCheck(inputZone)) break;
 

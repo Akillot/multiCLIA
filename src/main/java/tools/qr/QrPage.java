@@ -71,7 +71,7 @@ public class QrPage extends Page {
                     getColor(getLayoutColor()) + getSearchingArrow(),
                     " ");
 
-            String input = scanner.nextLine().trim().toLowerCase();
+            String input = readLine().trim().toLowerCase();
 
             switch (input) {
                 case "generate qr code", "qr" -> generateQrCode();
@@ -145,7 +145,7 @@ public class QrPage extends Page {
                 + "http:// " + getColor(getLayoutColor()) + "or " + getColor(getMainColor())
                 + "https://" + getColor(getLayoutColor()) + "]: ");
 
-        String input = scanner.nextLine().trim();
+        String input = readLine().trim();
         if (input.isEmpty()) {
             showError("Error: URL cannot be empty");
             return null;
@@ -160,7 +160,7 @@ public class QrPage extends Page {
                 String.format("Enter new size (%d-%d): ", MIN_SIZE, MAX_SIZE));
 
         try {
-            int newSize = Integer.parseInt(scanner.nextLine().trim());
+            int newSize = Integer.parseInt(readLine().trim());
             if (newSize < MIN_SIZE || newSize > MAX_SIZE) {
                 showError(String.format("Size must be between %d and %d", MIN_SIZE, MAX_SIZE));
             } else {
@@ -178,7 +178,7 @@ public class QrPage extends Page {
                 "Enter image format [or 'help' to show formats]: ");
 
         while (true) {
-            String input = scanner.nextLine().trim().toLowerCase();
+            String input = readLine().trim().toLowerCase();
 
             if (input.equalsIgnoreCase("help")) {
                 showFormatsHelp();

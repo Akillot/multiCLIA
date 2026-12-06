@@ -1,8 +1,8 @@
 package tools.generate_art;
 
 import org.jetbrains.annotations.NotNull;
-import java.util.Scanner;
 
+import static core.ui.configs.DisplayManager.readLine;
 import static core.CommandManager.clearAndRestartApp;
 import static core.CommandManager.exitPageFormatting;
 import static core.ui.configs.AppearanceConfigs.*;
@@ -12,7 +12,6 @@ import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
 public class AsciiArtGenPage {
-    private static Scanner scanner = new Scanner(System.in);
 
     private static final String[] ART_ASCII_LOGO = {
             "╔══════════════════════════════════════════════════════════════════════╗",
@@ -70,13 +69,12 @@ public class AsciiArtGenPage {
     }
 
     private static void generateArt() {
-        Scanner scanner = new Scanner(System.in);
         while (true) {
             insertControlChars('n', 1);
             out.print(alignment(getDefaultTextAlignment())
                     + getColor(getLayoutColor()) + "Enter text to convert to ASCII banner or click ["
                     + getColor(getMainColor()) + "Enter" + getColor(getLayoutColor()) + "] to quit: ");
-            String text = scanner.nextLine().trim();
+            String text = readLine().trim();
             String banner = generateBanner(text);
 
             if(text.isEmpty()){

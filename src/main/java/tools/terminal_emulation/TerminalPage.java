@@ -8,8 +8,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Scanner;
 
+import static core.ui.configs.DisplayManager.readLine;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.clearTerminal;
 import static core.CommandManager.*;
@@ -19,7 +19,6 @@ import static java.lang.System.out;
 
 public class TerminalPage extends Page {
 
-    private static final Scanner scanner = new Scanner(System.in);
     public static Path currentDirectory = Paths.get("").toAbsolutePath();
     private String[][] commands = {
             {"Enter command", "ec"},
@@ -56,7 +55,7 @@ public class TerminalPage extends Page {
                     getColor(getLayoutColor()) + getSearchingArrow(),
                     " ");
 
-            String input = scanner.nextLine().toLowerCase();
+            String input = readLine().toLowerCase();
 
             switch (input) {
                 case "enter command", "ec" -> {
@@ -86,7 +85,7 @@ public class TerminalPage extends Page {
                 out.print(alignment(getDefaultTextAlignment())
                         + getBackColor(33) + getColor(getLayoutColor())
                         + "Enter command [or q to quit]:" + RESET + getColor(getLayoutColor()) + " ");
-                String input = scanner.nextLine().trim();
+                String input = readLine().trim();
 
                 if (input.equalsIgnoreCase("q")) {
                     insertControlChars('n', 1);

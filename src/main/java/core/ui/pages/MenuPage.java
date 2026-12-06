@@ -41,6 +41,26 @@ public class MenuPage {
 
     public static void displayMenu() {
         loadConfig();
+        displayHeader();
+
+        while (true) {
+            try {
+                search();
+            } catch (Exception ex) {
+                marginBorder(1,1);
+                String errorMessage = (ex.getMessage() != null)
+                        ? ex.getMessage()
+                        : ex.getClass().getSimpleName();
+                message("Error: " + errorMessage,
+                        getRejectionColor(),
+                        getDefaultTextAlignment(),
+                        getDefaultDelay(),
+                        out::print);
+            }
+        }
+    }
+
+    public static void displayHeader() {
         insertControlChars('n',1);
         displayLogo(getDefaultTextAlignment() + 4, MAIN_LOGO_ASCII);
         insertControlChars('n',1);
@@ -66,27 +86,15 @@ public class MenuPage {
 
         checkApiKeys();
         marginBorder(1,1);
-
-        while (true) {
-            try {
-                search();
-            } catch (Exception ex) {
-                marginBorder(1,1);
-                String errorMessage = (ex.getMessage() != null) ? ex.getMessage() : "Unknown error occurred";
-                message(errorMessage,
-                        getMainColor(),
-                        getDefaultTextAlignment(),
-                        getDefaultDelay(),
-                        out::print);
-            }
-        }
     }
 
     private static void getCurrentDate(){
         LocalDateTime localTime = LocalDateTime.now();
         DayOfWeek dayOfWeek = localTime.getDayOfWeek();
-        DateTimeFormatter myFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
-        dateAndTimeOfProgramLaunching = localTime.format(myFormatter).toLowerCase();
+        if (dateAndTimeOfProgramLaunching == null) {
+            DateTimeFormatter myFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
+            dateAndTimeOfProgramLaunching = localTime.format(myFormatter).toLowerCase();
+        }
         message("Current session started: "
                         + getColor(getMainColor()) + capitalizeMessage(String.valueOf(dayOfWeek))
                         + " " + getColor(getLayoutColor()) + dateAndTimeOfProgramLaunching

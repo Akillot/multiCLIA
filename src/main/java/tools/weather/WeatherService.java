@@ -2,13 +2,17 @@ package tools.weather;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.github.cdimascio.dotenv.Dotenv;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
+import static core.ui.configs.ApiConfigs.getApiKey;
+import static core.ui.configs.AppearanceConfigs.getColor;
 import static core.ui.configs.AppearanceConfigs.getDefaultDelay;
 import static core.ui.configs.AppearanceConfigs.getDefaultTextAlignment;
 import static core.ui.configs.AppearanceConfigs.getLayoutColor;
@@ -19,19 +23,25 @@ import static java.lang.System.out;
 
 
 public class WeatherService {
-    private static final String API_KEY;
 
-    static {
-        Dotenv dotenv = Dotenv.load();
-        API_KEY = dotenv.get("OPEN_WEATHER_API_KEY");
-    }
-
-    private static final String BASE_URL = "https://api.openweathermap.org/data/2.5/weather?q=%s&units=metric&appid=" + API_KEY;
+    private static final String BASE_URL = "https://api.openweathermap.org/data/2.5/weather?q=%s&units=metric&appid=%s";
     private static final String GEO_IP_URL = "http://ip-api.com/json";
     private static OkHttpClient client = new OkHttpClient();
 
     static void getWeather(String city) {
-        String url = String.format(BASE_URL, city);
+        Optional<String> apiKey = getApiKey("OPEN_WEATHER_API_KEY");
+        if (apiKey.isEmpty()) {
+            message("OPEN_WEATHER_API_KEY is not set" + getColor(getLayoutColor())
+                            + ". Add it in settings → api.",
+                    getRejectionColor(),
+                    getDefaultTextAlignment(),
+                    getDefaultDelay(),
+                    out::println);
+            return;
+        }
+
+        String encodedCity = URLEncoder.encode(city, StandardCharsets.UTF_8);
+        String url = String.format(BASE_URL, encodedCity, apiKey.get());
         Request request = new Request.Builder().url(url).build();
 
         try (Response response = client.newCall(request).execute()) {

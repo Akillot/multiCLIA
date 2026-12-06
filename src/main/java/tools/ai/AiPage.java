@@ -3,9 +3,9 @@ package tools.ai;
 import core.Page;
 
 import java.util.Random;
-import java.util.Scanner;
 
 import static core.CommandManager.*;
+import static core.ui.configs.ApiConfigs.getApiKey;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.*;
 import static core.ui.configs.TextConfigs.*;
@@ -36,14 +36,7 @@ public class AiPage extends Page {
     };
 
     public void displayMenu() {
-        marginBorder(1, 0);
-        clearTerminal();
-        insertControlChars('n', 2);
-
-        displayLogo(getDefaultTextAlignment(), AI_ASCII_LOGO);
-        insertControlChars('n', 1);
-
-        displayListOfCommands(commands);
+        drawPage();
 
         while (true) {
             slowMotionText(getDefaultDelay(),
@@ -51,10 +44,12 @@ public class AiPage extends Page {
                     false,
                     getColor(getLayoutColor()) + getSearchingArrow(),
                     " ");
-            String input = scanner.nextLine().toLowerCase();
+            String input = readLine().toLowerCase();
 
             switch (input) {
-                case "ask", "a" -> runChatGpt();
+                case "ask", "a" -> {
+                    if (runChatGpt()) drawPage();
+                }
                 case "info", "i" -> displayChatGptInfo();
                 case "clear", "cl" -> clearTerminal();
                 case "help", "h" -> displayListOfCommands(commands);
@@ -68,13 +63,34 @@ public class AiPage extends Page {
         }
     }
 
+    private void drawPage() {
+        marginBorder(1, 0);
+        clearTerminal();
+        insertControlChars('n', 2);
+
+        displayLogo(getDefaultTextAlignment(), AI_ASCII_LOGO);
+        insertControlChars('n', 1);
+
+        displayListOfCommands(commands);
+    }
+
     @Override
     protected void displayListOfCommands(String[][] commands) {
         super.displayListOfCommands(commands);
     }
 
-    private void runChatGpt() {
-        Scanner scanner = new Scanner(System.in);
+    private boolean runChatGpt() {
+        if (getApiKey("OPENAI_API_KEY").isEmpty()) {
+            insertControlChars('n', 1);
+            message("OPENAI_API_KEY is not set" + getColor(getLayoutColor())
+                            + ". Add it in settings → api.",
+                    getRejectionColor(),
+                    getDefaultTextAlignment(),
+                    getDefaultDelay(),
+                    out::println);
+            return false;
+        }
+
         try {
             while (true) {
                 clearTerminal();
@@ -85,11 +101,10 @@ public class AiPage extends Page {
                         + getColor(getLayoutColor()) + "Enter prompt [or "
                         + getColor(getMainColor()) + "Enter" + getColor(getLayoutColor()) + " to quit]: ");
 
-                String userMessage = scanner.nextLine();
+                String userMessage = readLine();
 
                 if (userMessage.isEmpty()) {
-                    displayMenu();
-                    break;
+                    return true;
                 }
 
                 String response = sendMessage(userMessage);
@@ -101,12 +116,18 @@ public class AiPage extends Page {
                         getColor(getLayoutColor()) + response, "");
 
                 insertControlChars('n', 1);
-                scanner.nextLine();
+                readLine();
                 clearTerminal();
             }
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             insertControlChars('n', 2);
+            message("Error: " + e.getMessage(),
+                    getRejectionColor(),
+                    getDefaultTextAlignment(),
+                    getDefaultDelay(),
+                    out::println);
         }
+        return true;
     }
 
     private static void displayChatGptInfo() {

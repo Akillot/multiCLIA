@@ -11,6 +11,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import static core.ui.configs.DisplayManager.readLine;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.clearTerminal;
 import static core.CommandManager.*;
@@ -21,7 +22,6 @@ import static tools.network.HttpRequestTester.displayHttpTesting;
 
 public class NetworkPage extends Page {
 
-    private static Scanner scanner = new Scanner(System.in);
     private String[][] commands = {
             {"IP-address", "ip"},
             {"Scan ports", "sp"},
@@ -64,7 +64,7 @@ public class NetworkPage extends Page {
                     getColor(getLayoutColor()) + getSearchingArrow(),
                     " ");
 
-            String input = scanner.nextLine().toLowerCase();
+            String input = readLine().toLowerCase();
 
             switch (input) {
                 case "ip-address", "ip" -> displayUserIp();
@@ -312,7 +312,7 @@ public class NetworkPage extends Page {
                         getDefaultTextAlignment());
 
                 out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Choice: ");
-                String choice = scanner.nextLine().toLowerCase();
+                String choice = readLine().toLowerCase();
                 insertControlChars('n', 1);
 
                 if (choice.equals("y") || choice.equals("+")) {

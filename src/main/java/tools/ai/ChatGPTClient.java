@@ -4,16 +4,16 @@ import com.theokanning.openai.service.OpenAiService;
 import com.theokanning.openai.completion.chat.ChatCompletionRequest;
 import com.theokanning.openai.completion.chat.ChatMessage;
 import core.ui.configs.TextConfigs;
-import io.github.cdimascio.dotenv.Dotenv;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collections;
+import java.util.Optional;
+
+import static core.ui.configs.ApiConfigs.getApiKey;
 
 public class ChatGPTClient {
-    private static final String API_KEY;
-
     @Getter
     private static String model = "gpt-3.5-turbo";
     @Getter @Setter
@@ -21,14 +21,14 @@ public class ChatGPTClient {
     @Getter @Setter
     private static double temperature = 1.2;
 
-    static {
-        Dotenv dotenv = Dotenv.load();
-        API_KEY = dotenv.get("OPENAI_API_KEY");
-    }
-
     public static @NotNull String sendMessage(String message) {
+        Optional<String> apiKey = getApiKey("OPENAI_API_KEY");
+        if (apiKey.isEmpty()) {
+            return "Error: OPENAI_API_KEY is not set. Add it in settings → api.";
+        }
+
         try {
-            OpenAiService service = new OpenAiService(API_KEY);
+            OpenAiService service = new OpenAiService(apiKey.get());
 
             ChatCompletionRequest request = ChatCompletionRequest.builder()
                     .model(model)
@@ -45,7 +45,7 @@ public class ChatGPTClient {
 
             return TextConfigs.formatResponse(response, 95, "");
         } catch (Exception e) {
-            return "Error: Failed to get response from ChatGPT.";
+            return "Error: Failed to get response from ChatGPT: " + e.getMessage();
         }
     }
 }

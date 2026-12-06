@@ -4,8 +4,8 @@ import core.Page;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Scanner;
 
+import static core.ui.configs.DisplayManager.readLine;
 import static core.CommandManager.*;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.clearTerminal;
@@ -17,7 +17,6 @@ import static tools.weather.WeatherService.getWeatherByIP;
 
 public class WeatherPage extends Page {
 
-    private static final Scanner scanner = new Scanner(System.in);
     private static final Path currentDirectory = Paths.get("").toAbsolutePath();
     private String[][] commands = {
             {"Local weather", "lw"},
@@ -55,7 +54,7 @@ public class WeatherPage extends Page {
                     getColor(getLayoutColor()) + getSearchingArrow(),
                     " ");
 
-            String input = scanner.nextLine().toLowerCase().trim();
+            String input = readLine().toLowerCase().trim();
 
             switch (input) {
                 case "local weather", "lw" -> {
@@ -67,7 +66,7 @@ public class WeatherPage extends Page {
                     out.print(alignment(getDefaultTextAlignment())
                             + getColor(getLayoutColor()) + "Enter city name: ");
 
-                    String city = scanner.nextLine().trim();
+                    String city = readLine().trim();
                     if (!city.isEmpty()) {
                         getWeather(city);
                     } else {

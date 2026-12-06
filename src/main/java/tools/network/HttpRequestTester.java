@@ -8,8 +8,8 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Scanner;
 
+import static core.ui.configs.DisplayManager.readLine;
 import static core.ui.configs.AppearanceConfigs.getAcceptanceColor;
 import static core.ui.configs.AppearanceConfigs.getColor;
 import static core.ui.configs.AppearanceConfigs.getDefaultDelay;
@@ -23,14 +23,13 @@ import static java.lang.System.out;
 public class HttpRequestTester {
 
     static void displayHttpTesting() {
-        Scanner scanner = new Scanner(System.in);
 
         try {
             while (true) {
                 insertControlChars('n', 1);
                 out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter a URL [or "
                         + getColor(getMainColor()) + "q" + getColor(getLayoutColor()) + " to quit]: ");
-                String link = scanner.nextLine().trim();
+                String link = readLine().trim();
 
                 if (link.equalsIgnoreCase("q")) {
                     insertControlChars('n', 1);
@@ -51,7 +50,7 @@ public class HttpRequestTester {
                     return;
                 }
 
-                String requestType = scanner.nextLine().trim().toUpperCase();
+                String requestType = readLine().trim().toUpperCase();
 
                 Map<String, String> headers = new HashMap<>();
 
@@ -66,7 +65,7 @@ public class HttpRequestTester {
                     out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter header [key:value] or press "
                             + getColor(getMainColor()) + "Enter" + getColor(getLayoutColor()) + " to continue: ");
 
-                    String headerInput = scanner.nextLine().trim();
+                    String headerInput = readLine().trim();
 
                     if (headerInput.isEmpty()) break;
                     if (headerInput.equalsIgnoreCase("q")) return;
@@ -108,7 +107,7 @@ public class HttpRequestTester {
                     out.print(alignment(getDefaultTextAlignment())
                             + getColor(getLayoutColor()) + "Enter request body [or press " + getColor(getMainColor()) + "Enter"
                             + getColor(getLayoutColor()) + " leave empty]: ");
-                    body = scanner.nextLine();
+                    body = readLine();
 
                     if (headers.getOrDefault("Content-Type", "").contains("json")
                             && !body.trim().startsWith("{")
@@ -134,7 +133,7 @@ public class HttpRequestTester {
                 out.print(alignment(getDefaultTextAlignment())
                         + getColor(getLayoutColor()) + "Make another request: ");
 
-                String continueChoice = scanner.nextLine().trim().toLowerCase();
+                String continueChoice = readLine().trim().toLowerCase();
                 insertControlChars('n', 1);
 
                 if (!continueChoice.equalsIgnoreCase("y")

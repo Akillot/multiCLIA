@@ -2,6 +2,7 @@ package core.ui.configs;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -38,18 +39,31 @@ public class AppearanceConfigs {
     }
 
     public static void loadConfig() {
-        try (Reader reader = new FileReader(CONFIG_PATH)) {
-            config = GSON.fromJson(reader, AppearanceConfigData.class);
-        } catch (IOException e) {
+        File file = new File(CONFIG_PATH);
+        if (!file.exists()) {
             setDefaultValues();
             saveConfig();
+            return;
+        }
+
+        try (Reader reader = new FileReader(file)) {
+            AppearanceConfigData loaded = GSON.fromJson(reader, AppearanceConfigData.class);
+            if (loaded == null) throw new JsonParseException("file is empty");
+            config = loaded;
+        } catch (IOException | JsonParseException e) {
+            config = new AppearanceConfigData();
+            setDefaultValues();
+            out.println("Warning: " + CONFIG_PATH + " is unreadable (" + e.getMessage()
+                    + "). Using default appearance.");
         }
     }
 
     public static void saveConfig() {
         try (Writer writer = new FileWriter(CONFIG_PATH)) {
             GSON.toJson(config, writer);
-        } catch (IOException ignored) {}
+        } catch (IOException e) {
+            out.println("Warning: could not save " + CONFIG_PATH + ": " + e.getMessage());
+        }
     }
 
     public static void setDefaultValues() {

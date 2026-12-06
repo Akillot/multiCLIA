@@ -11,7 +11,15 @@ import static java.lang.System.out;
 
 public class ApiConfigs {
 
-    private static Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
+    private static Dotenv dotenv = loadDotenv();
+
+    private static Dotenv loadDotenv() {
+        return Dotenv.configure().ignoreIfMissing().ignoreIfMalformed().load();
+    }
+
+    public static void reloadApiKeys() {
+        dotenv = loadDotenv();
+    }
 
     public static void checkApiKeys() {
         message("API Status:", getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::print);

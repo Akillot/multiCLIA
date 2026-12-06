@@ -5,11 +5,18 @@ import core.Page;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static core.CommandManager.*;
 import static core.ui.configs.ApiConfigs.getApiKey;
+import static core.ui.configs.ApiConfigs.reloadApiKeys;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.*;
 import static core.ui.configs.TextConfigs.*;
@@ -70,7 +77,7 @@ public class SettingsPage extends Page {
         while (true) {
             slowMotionText(0, getSearchingLineAlignment(), false,
                     getColor(getLayoutColor()) + getSearchingArrow(), " ");
-            String input = scanner.nextLine().toLowerCase();
+            String input = readLine().toLowerCase();
 
             switch (input) {
                 case "memory", "m" -> displayMemoryInfo();
@@ -97,6 +104,11 @@ public class SettingsPage extends Page {
         }
     }
 
+    static @NotNull String maskApiKey(@NotNull String apiKey) {
+        if (apiKey.length() <= 8) return "****";
+        return "****" + apiKey.substring(apiKey.length() - 4);
+    }
+
     private static boolean isApiKeyValid(String apiKey) {
         return apiKey != null && !apiKey.isBlank();
     }
@@ -108,7 +120,7 @@ public class SettingsPage extends Page {
             if (key.isPresent()) {
                 out.println(alignment(getDefaultTextAlignment())
                         + getColor(getLayoutColor()) + name + ": "
-                        + getColor(getMainColor()) + key.get());
+                        + getColor(getMainColor()) + maskApiKey(key.get()));
             } else {
                 out.println(alignment(getDefaultTextAlignment())
                         + getColor(getLayoutColor()) + name + " is missing or invalid.");
@@ -120,13 +132,13 @@ public class SettingsPage extends Page {
                 + getColor(getAcceptanceColor()) + "yes" + getColor(getLayoutColor()) + "|" + getColor(getRejectionColor())
                 + "no" + getColor(getLayoutColor()) + "]: ");
 
-        String input = scanner.nextLine().trim().toLowerCase();
+        String input = readLine().trim().toLowerCase();
 
         if (input.equals("yes") || input.equals("y")) {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor())
                             + "Enter key name [OPEN_WEATHER_API_KEY | DEEPL_API_KEY | OPENAI_API_KEY]: ");
 
-            String keyName = scanner.nextLine().trim();
+            String keyName = readLine().trim();
 
             if (!apiKeyNames.contains(keyName)) {
                 insertControlChars('n', 1);
@@ -139,12 +151,13 @@ public class SettingsPage extends Page {
             }
 
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter new API key: ");
-            String newKey = scanner.nextLine().trim();
+            String newKey = readLine().trim();
 
             if (isApiKeyValid(newKey)) {
-                replaceApiKey(keyName, newKey);
+                if (!replaceApiKey(keyName, newKey)) return;
+                reloadApiKeys();
                 insertControlChars('n', 1);
-                message("API key updated" + getColor(getLayoutColor()) + ". Please restart the app to apply changes.",
+                message("API key updated" + getColor(getLayoutColor()) + ".",
                         getAcceptanceColor(),
                         getDefaultTextAlignment(),
                         getDefaultDelay(),
@@ -160,10 +173,10 @@ public class SettingsPage extends Page {
         }
     }
 
-    private static void replaceApiKey(String keyName, String apiKey) {
+    private static boolean replaceApiKey(String keyName, String apiKey) {
         try {
-            java.nio.file.Path path = java.nio.file.Paths.get(".env");
-            java.util.List<String> lines = java.nio.file.Files.readAllLines(path);
+            Path path = Paths.get(".env");
+            List<String> lines = Files.exists(path) ? Files.readAllLines(path) : new ArrayList<>();
             boolean found = false;
             for (int i = 0; i < lines.size(); i++) {
                 if (lines.get(i).startsWith(keyName + "=")) {
@@ -174,14 +187,16 @@ public class SettingsPage extends Page {
             }
             if (!found) lines.add(keyName + "=" + apiKey);
 
-            java.nio.file.Files.write(path, lines);
-        } catch (Exception e) {
+            Files.write(path, lines);
+            return true;
+        } catch (IOException e) {
             insertControlChars('n', 1);
-            message("Error" + getColor(getLayoutColor()) + " while saving API key: " + e.getMessage(),
+            message("Error" + getColor(getLayoutColor()) + " while saving API key: " + e,
                     getRejectionColor(),
                     getDefaultTextAlignment(),
                     getDefaultDelay(),
                     out::println);
+            return false;
         }
     }
 
@@ -398,67 +413,62 @@ public class SettingsPage extends Page {
                 getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
 
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter new main color [0-255]: ");
-        String mainColorInput = scanner.nextLine().trim();
+        String mainColorInput = readLine().trim();
 
         if (mainColorInput.equalsIgnoreCase("default")) {
             setDefaultValues();
             saveConfig();
             message("Default design applied and saved" + getColor(getLayoutColor()) + ".",
                     getAcceptanceColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
-            clearAndRestartApp();
             return;
         }
 
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter new layout color [0-255]: ");
-        String layoutColorInput = scanner.nextLine().trim();
+        String layoutColorInput = readLine().trim();
 
         if (layoutColorInput.equalsIgnoreCase("default")) {
             setDefaultValues();
             saveConfig();
             message("Default design applied and saved" + getColor(getLayoutColor()) + ".",
                     getAcceptanceColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
-            clearAndRestartApp();
             return;
         }
 
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter new acceptance color [0-255]: ");
-        String acceptanceColorInput = scanner.nextLine().trim();
+        String acceptanceColorInput = readLine().trim();
 
         if (acceptanceColorInput.equalsIgnoreCase("default")) {
             setDefaultValues();
             saveConfig();
             message("Default design applied and saved" + getColor(getLayoutColor()) + ".", getAcceptanceColor(),
                     getDefaultTextAlignment(), getDefaultDelay(), out::println);
-            clearAndRestartApp();
             return;
         }
 
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter new rejection color [0-255]: ");
-        String rejectionColorInput = scanner.nextLine().trim();
+        String rejectionColorInput = readLine().trim();
 
         if (rejectionColorInput.equalsIgnoreCase("default")) {
             setDefaultValues();
             saveConfig();
             message("Default design applied and saved" + getColor(getLayoutColor()) + ".",
                     getAcceptanceColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
-            clearAndRestartApp();
             return;
         }
 
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter new delay [ms]: ");
-        String delayInput = scanner.nextLine().trim();
+        String delayInput = readLine().trim();
 
         if (delayInput.equalsIgnoreCase("default")) {
             setDefaultValues();
             saveConfig();
             message("Default design applied and saved" + getColor(getLayoutColor()) + ".",
                     getAcceptanceColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
-            clearAndRestartApp();
             return;
         }
 
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter new searching arrow: ");
-        String arrowInput = scanner.nextLine().trim();
+        String arrowInput = readLine().trim();
 
         if (arrowInput.equalsIgnoreCase("default")) {
             setDefaultValues();
@@ -494,7 +504,6 @@ public class SettingsPage extends Page {
                 saveConfig();
                 message("Design updated and saved" + getColor(getLayoutColor()) + ".",
                         getAcceptanceColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
-                clearAndRestartApp();
             } else {
                 message("Invalid color values" + getColor(getLayoutColor()) + ". Update cancelled.", getRejectionColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
             }

@@ -16,7 +16,7 @@ import java.util.Map;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.*;
 import static core.ui.configs.TextConfigs.*;
-import static core.ui.pages.MenuPage.displayMenu;
+import static core.ui.pages.MenuPage.displayHeader;
 
 import static java.lang.System.exit;
 import static java.lang.System.out;
@@ -122,14 +122,14 @@ public class CommandManager {
                               int rejectionColor) {
 
         out.print(alignment(getDefaultTextAlignment()) + getColor(mainColor) + title + RESET + ": " + RESET);
-        String choice = scanner.nextLine().toLowerCase();
+        String choice = readLine().toLowerCase();
 
         switch (choice) {
             case "+", "y":
                 try {
                     action.run();
                 } catch (Exception e) {
-                    message("Error executing action",
+                    message("Error executing action: " + e.getMessage(),
                             rejectionColor,
                             getDefaultTextAlignment(),
                             getDefaultDelay(),
@@ -271,7 +271,7 @@ public class CommandManager {
                     + getColor(160) + "e"
                     + getColor(getLayoutColor()) + ".com]: ");
 
-            String host = scanner.nextLine().trim();
+            String host = readLine().trim();
             insertControlChars('n', 1);
 
             if (host.isEmpty()) {
@@ -356,7 +356,7 @@ public class CommandManager {
     public static void clearAndRestartApp(){
         marginBorder(1,20);
         clearTerminal();
-        displayMenu();
+        displayHeader();
     }
 
     public static void exitPageFormatting(){

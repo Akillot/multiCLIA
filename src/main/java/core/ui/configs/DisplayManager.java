@@ -10,7 +10,15 @@ import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.*;
 
 public class DisplayManager {
-    public static Scanner scanner = new Scanner(in);
+    private static final Scanner scanner = new Scanner(in);
+
+    public static String readLine() {
+        if (!scanner.hasNextLine()) {
+            out.println();
+            exit(0);
+        }
+        return scanner.nextLine();
+    }
 
     public static void displayLogo(int alignment, String @NotNull [] logo) {
         String[] colors = getColorsForLogo();
