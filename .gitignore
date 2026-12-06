@@ -30,3 +30,8 @@ bin/
 
 ### .env file ###
 .env
+
+### Build output / IDE ###
+target/
+.idea/
+*.iml
