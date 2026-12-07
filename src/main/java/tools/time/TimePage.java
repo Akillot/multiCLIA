@@ -19,6 +19,10 @@ import static java.lang.System.out;
 
 public class TimePage extends Page {
 
+    public TimePage() {
+        super("time", "Time", List.of("tm"), "Clock, calendar and time zones");
+    }
+
     private String[][] commands = {
             {"Current time", "ct"},
             {"Calendar", "c"},

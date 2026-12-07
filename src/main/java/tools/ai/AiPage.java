@@ -2,6 +2,8 @@ package tools.ai;
 
 import core.Page;
 
+import java.util.List;
+
 import java.util.Random;
 
 import static core.CommandManager.*;
@@ -13,6 +15,10 @@ import static tools.ai.ChatGPTClient.*;
 import static java.lang.System.out;
 
 public class AiPage extends Page {
+
+    public AiPage() {
+        super("ai", "AI", List.of("a"), "Chat with ChatGPT");
+    }
 
     private String[][] commands = {
             {"Ask", "a"},

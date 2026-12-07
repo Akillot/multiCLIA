@@ -1,5 +1,9 @@
 package tools.translate;
 
+import core.Page;
+
+import java.util.List;
+
 import com.deepl.api.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,7 +19,11 @@ import static core.ui.configs.DisplayManager.displayLogo;
 import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
-public class TranslatePage {
+public class TranslatePage extends Page {
+
+    public TranslatePage() {
+        super("translate", "Translate", List.of("tran"), "Translate text with DeepL");
+    }
 
     @Setter @Getter
     private static int translatedTextColor = 219;
@@ -33,7 +41,8 @@ public class TranslatePage {
             "╚════════════════════════════════════════════════════════════════════════════════╝"
     };
 
-    public static void displayTranslatePage() {
+    @Override
+    public void displayMenu() {
         if (getApiKey("DEEPL_API_KEY").isEmpty()) {
             insertControlChars('n', 1);
             message("DEEPL_API_KEY is not set" + getColor(getLayoutColor())

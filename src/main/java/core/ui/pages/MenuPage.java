@@ -1,12 +1,14 @@
 package core.ui.pages;
 
+import core.AppVersion;
+
 import lombok.Getter;
 
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-import static core.commands.CommandHandler.fullCmds;
+import static core.commands.CommandHandler.HELP_COMMAND;
 import static core.commands.SearchingManager.search;
 import static core.ui.configs.ApiConfigs.checkApiKeys;
 import static core.ui.configs.AppearanceConfigs.*;
@@ -30,7 +32,7 @@ public class MenuPage {
             "┃                    ██║╚██╔╝██║██║   ██║██║     ██║   ██║██║     ██║     ██║██╔══██║                    ┃",
             "┃                    ██║ ╚═╝ ██║██║   ██║██║     ██║   ██║██║     ██║     ██║██║  ██║                    ┃",
             "┃                    ██║     ██║╚██████╔╝███████╗██║   ██║╚██████╗███████╗██║██║  ██║                    ┃",
-            "┃                    ╚═╝     ╚═╝ ╚═════╝ ╚══════╝╚═╝   ╚═╝ ╚═════╝╚══════╝╚═╝╚═╝  ╚═╝   v.3.0            ┃",
+            "┃                    ╚═╝     ╚═╝ ╚═════╝ ╚══════╝╚═╝   ╚═╝ ╚═════╝╚══════╝╚═╝╚═╝  ╚═╝   " + String.format("%-17s", "v." + AppVersion.number()) + "┃",
             "┃                                                                                                        ┃",
             "┃                                    Terminal Tool App | Open-source.                                    ┃",
             "┃                                                                                                        ┃",
@@ -77,7 +79,7 @@ public class MenuPage {
 
         insertControlChars('n',1);
         message("Enter [" + getColor(getMainColor())
-                        + fullCmds[0] + getColor(getLayoutColor()) + "] to see basic commands | sections.",
+                        + HELP_COMMAND + getColor(getLayoutColor()) + "] to see basic commands | sections.",
                 getLayoutColor(),
                 getDefaultTextAlignment(),
                 getDefaultDelay(),out::println);

@@ -1,5 +1,9 @@
 package tools.generate_art;
 
+import core.Page;
+
+import java.util.List;
+
 import org.jetbrains.annotations.NotNull;
 
 import static core.ui.configs.DisplayManager.readLine;
@@ -11,7 +15,11 @@ import static core.ui.configs.DisplayManager.displayLogo;
 import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
-public class AsciiArtGenPage {
+public class AsciiArtGenPage extends Page {
+
+    public AsciiArtGenPage() {
+        super("genart", "ASCII art", List.of("art"), "Turn text into an ASCII banner");
+    }
 
     private static final String[] ART_ASCII_LOGO = {
             "╔══════════════════════════════════════════════════════════════════════╗",

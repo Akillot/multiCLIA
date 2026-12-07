@@ -24,6 +24,10 @@ import static java.lang.System.out;
 
 public class SettingsPage extends Page {
 
+    public SettingsPage() {
+        super("settings", "Settings", List.of("s"), "System info, API keys and appearance");
+    }
+
     private final String[][] commands = {
             {"Memory", "m"},
             {"CPU", "c"},

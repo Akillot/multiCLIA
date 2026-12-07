@@ -1,6 +1,8 @@
 package tools.cryptography;
 
 import core.Page;
+
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,6 +24,10 @@ import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
 public class CryptographyPage extends Page {
+
+    public CryptographyPage() {
+        super("crypt", "Cryptography", List.of("cr"), "Encryption, hashing and password generator");
+    }
 
     private static final int easyComplexityColor = 85;
     private static final int mediumComplexityColor = 214;

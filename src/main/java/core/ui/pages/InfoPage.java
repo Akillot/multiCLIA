@@ -1,5 +1,7 @@
 package core.ui.pages;
 
+import core.AppVersion;
+
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,7 +32,7 @@ public class InfoPage {
     @Contract(pure = true)
     public static @NotNull String getVersion() {
         loadConfig();
-        String appVersion = "3.0 ";
+        String appVersion = AppVersion.number() + " ";
         return getColorText(appVersion, getLayoutColor());
     }
 
@@ -40,7 +42,7 @@ public class InfoPage {
         displayLogo(getDefaultTextAlignment(),INFO_ASCII_LOGO);
         insertControlChars('n',2);
 
-        message("Version name: " + getColor(getMainColor()) + "Highland",
+        message("Version name: " + getColor(getMainColor()) + AppVersion.name(),
                 getLayoutColor(),
                 getDefaultTextAlignment(),
                 getDefaultDelay(),

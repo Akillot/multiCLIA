@@ -2,6 +2,8 @@ package tools.weather;
 
 import core.Page;
 
+import java.util.List;
+
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
@@ -16,6 +18,10 @@ import static tools.weather.WeatherService.getWeather;
 import static tools.weather.WeatherService.getWeatherByIP;
 
 public class WeatherPage extends Page {
+
+    public WeatherPage() {
+        super("weather", "Weather", List.of("w"), "Weather by city or your location");
+    }
 
     private static final Path currentDirectory = Paths.get("").toAbsolutePath();
     private String[][] commands = {

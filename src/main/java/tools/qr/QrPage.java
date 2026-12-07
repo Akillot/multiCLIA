@@ -1,6 +1,8 @@
 package tools.qr;
 
 import core.Page;
+
+import java.util.List;
 import org.jetbrains.annotations.Nullable;
 
 import static core.ui.configs.AppearanceConfigs.*;
@@ -16,6 +18,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 public class QrPage extends Page {
+
+    public QrPage() {
+        super("genqr", "QR generator", List.of("qr"), "Generate QR codes");
+    }
 
     public static Path SAVE_DIRECTORY = Paths.get("saved_qr_codes");
     private static final int MIN_SIZE = 10;

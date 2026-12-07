@@ -1,9 +1,11 @@
 package core.ui.configs;
 
+import core.app.App;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
 import java.util.Scanner;
 
-import static core.commands.CommandHandler.*;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.TextConfigs.*;
 
@@ -41,61 +43,24 @@ public class DisplayManager {
         };
     }
 
-    public static void displayCommandList() {
-        try {
-            marginBorder(1,2);
-            out.println(alignment(getDefaultTextAlignment())
-                    + getColor(getLayoutColor()) + "List of basic commands: \n"
-                    + alignment(getDefaultTextAlignment()) + getColor(getMainColor()));
+    public static void displayAppList(String title, List<App> apps) {
+        marginBorder(1,2);
+        out.println(alignment(getDefaultTextAlignment())
+                + getColor(getLayoutColor()) + title + ": \n"
+                + alignment(getDefaultTextAlignment()) + getColor(getMainColor()));
 
-            for (int i = 0; i < fullCmds.length; i++) {
-                message("·  "
-                                + fullCmds[i] + " ["
-                                + getColor(getMainColor()) + shortCmds[i]
-                                + getColor(getLayoutColor()) + "]",
-                        getLayoutColor(),
-                        getDefaultTextAlignment(),
-                        getDefaultDelay(),
-                        out::print);
-            }
-            marginBorder(2,1);
-        } catch (Exception e) {
-            marginBorder(1,1);
-            message("Unknown error occurred",
-                    getRejectionColor(),
+        for (App app : apps) {
+            String aliases = app.aliases().isEmpty()
+                    ? ""
+                    : " [" + getColor(getMainColor()) + String.join(", ", app.aliases())
+                            + getColor(getLayoutColor()) + "]";
+            message("·  " + app.id() + aliases,
+                    getLayoutColor(),
                     getDefaultTextAlignment(),
                     getDefaultDelay(),
                     out::print);
         }
-    }
-
-    public static void displayToolsCommandList() {
-        try {
-            marginBorder(1,2);
-            out.println(alignment(getDefaultTextAlignment())
-                    + getColor(getLayoutColor()) + "List of available tools: \n"
-                    + alignment(getDefaultTextAlignment()) + getColor(getMainColor()));
-
-            for (int i = 0; i < fullToolCmds.length; i++) {
-                message("·  "
-                                + fullToolCmds[i] + " ["
-                                + getColor(getMainColor()) + shortToolCmds[i]
-                                + getColor(getLayoutColor()) + "]",
-                        getLayoutColor(),
-                        getDefaultTextAlignment(),
-                        getDefaultDelay(),
-                        out::print);
-            }
-
-            marginBorder(2,1);
-        } catch (Exception e) {
-            marginBorder(1,1);
-            message("Unknown error occurred",
-                    getRejectionColor(),
-                    getDefaultTextAlignment(),
-                    getDefaultDelay(),
-                    out::print);
-        }
+        marginBorder(2,1);
     }
 
     public static void clearTerminal() {

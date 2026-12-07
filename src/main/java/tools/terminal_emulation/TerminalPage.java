@@ -1,6 +1,8 @@
 package tools.terminal_emulation;
 
 import core.Page;
+
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.BufferedReader;
@@ -18,6 +20,10 @@ import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
 public class TerminalPage extends Page {
+
+    public TerminalPage() {
+        super("terminal", "Terminal", List.of("term"), "Run shell commands");
+    }
 
     public static Path currentDirectory = Paths.get("").toAbsolutePath();
     private String[][] commands = {

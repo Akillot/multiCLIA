@@ -22,6 +22,10 @@ import static tools.network.HttpRequestTester.displayHttpTesting;
 
 public class NetworkPage extends Page {
 
+    public NetworkPage() {
+        super("network", "Network", List.of("n"), "IP, port scan, ping, traceroute, DNS, HTTP tester");
+    }
+
     private String[][] commands = {
             {"IP-address", "ip"},
             {"Scan ports", "sp"},
