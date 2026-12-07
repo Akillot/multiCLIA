@@ -5,9 +5,10 @@
 
     <groupId>app</groupId>
     <artifactId>MultiCLIA</artifactId>
-    <version>3.0</version>
+    <version>4.0.0</version>
 
     <properties>
+        <multiclia.versionName>Caro-Kann</multiclia.versionName>
         <java.version>17</java.version>
         <spring.boot.version>3.1.5</spring.boot.version>
         <junit.version>5.9.2</junit.version>
@@ -135,6 +136,23 @@
     </dependencies>
 
     <build>
+        <finalName>MultiCLIA</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>version.properties</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>version.properties</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
