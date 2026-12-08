@@ -3,19 +3,16 @@ package tools.cryptography;
 import core.Page;
 
 import java.util.List;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.ChaCha20ParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.Base64;
-import java.util.Random;
+import java.util.Optional;
 
 import static core.CommandManager.*;
 import static core.ui.configs.AppearanceConfigs.*;
@@ -34,12 +31,7 @@ public class CryptographyPage extends Page {
     private static final int strongComplexityColor = 177;
     private static final int extraComplexityColor = 201;
 
-    private static final String CHAR_POOL_EASY = "abcdefghijklmnopqrstuvwxyz";
-    private static final String CHAR_POOL_MEDIUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    private static final String CHAR_POOL_STRONG = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+";
-    private static final String CHAR_POOL_EXTRA = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>.,/|\\?!+-*&^%$#@!~'}{)(";
 
-    private static int passwordLength;
 
 
     private String[][] commands = {
@@ -393,7 +385,7 @@ public class CryptographyPage extends Page {
             String plainText = readLine();
 
             byte[] key = new byte[16];
-            Random random = new Random();
+            SecureRandom random = new SecureRandom();
             random.nextBytes(key);
 
             Cipher cipher = Cipher.getInstance("Blowfish");
@@ -476,32 +468,22 @@ public class CryptographyPage extends Page {
                 return;
             }
 
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(inputText.getBytes(StandardCharsets.UTF_8));
-
             message("Hash [" + getColor(getMainColor())
                             + "SHA256" + getColor(getLayoutColor()) + "] output: "
-                            + getColor(getMainColor()) + bytesToHex(hash),
+                            + getColor(getMainColor()) + CryptoService.sha256Hex(inputText),
                     getLayoutColor(),
                     getDefaultTextAlignment(),
                     getDefaultDelay(),
                     out::println);
-        } catch (NoSuchAlgorithmException e) {
+        } catch (IllegalStateException e) {
             insertControlChars('n', 1);
             throw new RuntimeException(getColor(getRejectionColor()) + "Error" +
                     getColor(getLayoutColor()) + " hashing input.", e);
         }
     }
 
-    private static @NotNull String bytesToHex(byte @NotNull [] bytes) {
-        StringBuilder hexString = new StringBuilder();
-        for (byte b : bytes) {
-            hexString.append(String.format("%02x", b));
-        }
-        return hexString.toString();
-    }
-
     private static void generatePassword(){
+        int passwordLength;
         insertControlChars('n', 1);
         message("Password generator:",
                 getLayoutColor(),
@@ -511,7 +493,7 @@ public class CryptographyPage extends Page {
         try {
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter length of password [1-80]: ");
             passwordLength = Integer.parseInt(readLine().trim());
-            if (passwordLength <= 0 || passwordLength > 80) {
+            if (passwordLength < CryptoService.MIN_PASSWORD_LENGTH || passwordLength > CryptoService.MAX_PASSWORD_LENGTH) {
                 message("Invalid password length. Please enter a number between 1 and 80.",
                         getLayoutColor(),
                         getDefaultTextAlignment(),
@@ -539,12 +521,12 @@ public class CryptographyPage extends Page {
                 + getColor(extraComplexityColor) + "extra" + getColor(getLayoutColor()) + "|"
                 + getColor(extraComplexityColor) + "4" + getColor(getLayoutColor()) + "]: ");
 
-        String passwordComplexity = readLine().toLowerCase();
-        String generatedPassword = createPassword(passwordComplexity);
+        Optional<PasswordLevel> level = PasswordLevel.parse(readLine());
 
-        if (generatedPassword != null) {
+        if (level.isPresent()) {
+            String generatedPassword = CryptoService.generatePassword(passwordLength, level.get());
             insertControlChars('n', 1);
-            message("Generated Password: " + generatedPassword,
+            message("Generated Password: " + getColor(levelColor(level.get())) + generatedPassword,
                     getLayoutColor(),
                     getDefaultTextAlignment(),
                     getDefaultDelay(),
@@ -574,44 +556,12 @@ public class CryptographyPage extends Page {
         }
     }
 
-    private static @Nullable String createPassword(@NotNull String passwordComplexity) {
-        String charPool;
-        int color;
-
-        switch (passwordComplexity) {
-            case "light", "1" -> {
-                charPool = CHAR_POOL_EASY;
-                color = easyComplexityColor;
-            }
-            case "medium", "2" -> {
-                charPool = CHAR_POOL_MEDIUM;
-                color = mediumComplexityColor;
-            }
-            case "strong", "3" -> {
-                charPool = CHAR_POOL_STRONG;
-                color = strongComplexityColor;
-            }
-            case "extra", "4" -> {
-                charPool = CHAR_POOL_EXTRA;
-                color = extraComplexityColor;
-            }
-            default -> {
-                return null;
-            }
-        }
-
-        return getColor(color) + generatePasswordFromPool(charPool);
-    }
-
-    private static @NotNull String generatePasswordFromPool(@NotNull String charPool) {
-        StringBuilder passwordBuilder = new StringBuilder();
-        Random random = new SecureRandom();
-
-        for (int i = 0; i < passwordLength; i++) {
-            int index = random.nextInt(charPool.length());
-            passwordBuilder.append(charPool.charAt(index));
-        }
-
-        return passwordBuilder.toString();
+    private static int levelColor(PasswordLevel level) {
+        return switch (level) {
+            case LIGHT -> easyComplexityColor;
+            case MEDIUM -> mediumComplexityColor;
+            case STRONG -> strongComplexityColor;
+            case EXTRA -> extraComplexityColor;
+        };
     }
 }

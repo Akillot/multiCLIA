@@ -4,7 +4,6 @@ import core.Page;
 
 import java.util.List;
 
-import org.jetbrains.annotations.NotNull;
 
 import static core.ui.configs.DisplayManager.readLine;
 import static core.CommandManager.clearAndRestartApp;
@@ -42,40 +41,6 @@ public class AsciiArtGenPage extends Page {
         generateArt();
     }
 
-    private static @NotNull String generateBanner(String text) {
-        text = text.toUpperCase();
-        int height = LettersDictionary.BLOCK_LETTERS.get('A').length;
-
-        int totalWidth = text.chars()
-                .mapToObj(c -> (char) c)
-                .mapToInt(c -> LettersDictionary.BLOCK_LETTERS.getOrDefault(c,
-                        LettersDictionary.BLOCK_LETTERS.get(' '))[0].length()).sum();
-
-        int borderWidth = totalWidth + 2;
-        String borderLine = "╔" + "═".repeat(borderWidth) + "╗";
-        String emptyLine = "║" + " ".repeat(borderWidth) + "║";
-
-        StringBuilder banner = new StringBuilder();
-
-        banner.append(borderLine).append("\n");
-        banner.append(emptyLine).append("\n");
-
-        for (int line = 0; line < height; line++) {
-            banner.append("║ ");
-            for (char c : text.toCharArray()) {
-                String[] letterLines = LettersDictionary.BLOCK_LETTERS
-                        .getOrDefault(c, LettersDictionary.BLOCK_LETTERS.get(' '));
-                banner.append(letterLines[line]);
-            }
-            banner.append(" ║\n");
-        }
-
-        banner.append(emptyLine).append("\n");
-        banner.append("╚").append("═".repeat(borderWidth)).append("╝");
-
-        return banner.toString();
-    }
-
     private static void generateArt() {
         while (true) {
             insertControlChars('n', 1);
@@ -83,7 +48,7 @@ public class AsciiArtGenPage extends Page {
                     + getColor(getLayoutColor()) + "Enter text to convert to ASCII banner or click ["
                     + getColor(getMainColor()) + "Enter" + getColor(getLayoutColor()) + "] to quit: ");
             String text = readLine().trim();
-            String banner = generateBanner(text);
+            String banner = BannerGenerator.banner(text);
 
             if(text.isEmpty()){
                 exitPageFormatting();

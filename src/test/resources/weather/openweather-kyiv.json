@@ -1,0 +1,1 @@
+{"coord":{"lon":30.5167,"lat":50.4333},"weather":[{"id":804,"main":"Clouds","description":"overcast clouds","icon":"04d"}],"base":"stations","main":{"temp":-1.5,"feels_like":-5.2,"temp_min":-2.0,"temp_max":-1.0,"pressure":1018,"humidity":86},"visibility":10000,"wind":{"speed":3.4,"deg":250},"clouds":{"all":100},"dt":1765190400,"sys":{"country":"UA"},"name":"Kyiv","cod":200}

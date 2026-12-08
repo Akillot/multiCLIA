@@ -3,7 +3,9 @@ package tools.weather;
 import core.Page;
 
 import java.util.List;
+import java.util.function.Consumer;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
@@ -14,8 +16,6 @@ import static core.ui.configs.DisplayManager.clearTerminal;
 import static core.ui.configs.DisplayManager.displayLogo;
 import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
-import static tools.weather.WeatherService.getWeather;
-import static tools.weather.WeatherService.getWeatherByIP;
 
 public class WeatherPage extends Page {
 
@@ -98,5 +98,51 @@ public class WeatherPage extends Page {
     @Override
     protected void displayListOfCommands(String[][] commands) {
         super.displayListOfCommands(commands);
+    }
+
+    private static void getWeather(String city) {
+        try {
+            printWeather(WeatherService.fetch(city));
+        } catch (IllegalStateException e) {
+            printError(e.getMessage());
+        } catch (IOException e) {
+            insertControlChars('n', 1);
+            printError("Error fetching weather data: " + e.getMessage());
+        }
+    }
+
+    private static void getWeatherByIP() {
+        Location location;
+        try {
+            location = WeatherService.locate();
+        } catch (IOException e) {
+            printError("Error fetching location data: " + e.getMessage());
+            return;
+        }
+
+        message("📍 Your location: " + location.city() + ", " + location.country(),
+                getLayoutColor(),
+                getDefaultTextAlignment(),
+                getDefaultDelay(),
+                out::print);
+
+        getWeather(location.city());
+    }
+
+    private static void printWeather(WeatherData weather) {
+        insertControlChars('n', 1);
+        printLine("🌤  Weather in " + weather.city() + ":", out::print);
+        printLine("🌡  Temperature: " + weather.temperature() + "°C", out::print);
+        printLine("💨  Wind Speed: " + weather.windSpeed() + " m/s", out::print);
+        printLine("💧  Humidity: " + weather.humidity() + "%", out::print);
+        printLine("🔽  Pressure: " + weather.pressure() + " hPa", out::println);
+    }
+
+    private static void printLine(String text, Consumer<String> printMethod) {
+        message(text, getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), printMethod);
+    }
+
+    private static void printError(String text) {
+        message(text, getRejectionColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
     }
 }

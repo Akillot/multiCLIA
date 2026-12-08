@@ -4,7 +4,6 @@ import core.Page;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.*;
-import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
@@ -103,16 +102,14 @@ public class TimePage extends Page {
     }
 
     private static @NotNull String getCurrentTime() {
-        LocalDateTime localTime = LocalDateTime.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
-        return localTime.format(formatter);
+        return TimeService.now().format(TimeService.LOCAL_FORMAT);
     }
 
     private static void displayAppRuntime() {
         insertControlChars('n',1);
     }
     private static String getCurrentTimeZone() {
-        return ZoneId.systemDefault().toString();
+        return TimeService.now().getZone().toString();
     }
     private static volatile boolean isTimerRunning = false;
 
@@ -305,13 +302,11 @@ public class TimePage extends Page {
     }
 
     private static boolean isValidTimeZone(String zoneId) {
-        return ZoneId.getAvailableZoneIds().contains(zoneId);
+        return TimeService.isValidZone(zoneId);
     }
 
     private static @NotNull String getTimeInZone(String zoneId) {
-        ZonedDateTime time = ZonedDateTime.now(ZoneId.of(zoneId));
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm 'UTC'XXX");
-        return time.format(formatter);
+        return TimeService.nowIn(zoneId).format(TimeService.ZONED_FORMAT);
     }
 
     private static void suggestTimeZones(String inputZone) {

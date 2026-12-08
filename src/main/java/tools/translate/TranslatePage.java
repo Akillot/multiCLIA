@@ -83,7 +83,7 @@ public class TranslatePage extends Page {
             String targetLanguage = readLine().toUpperCase();
 
             try {
-                String translatedText = translateText(textToTranslate, targetLanguage);
+                String translatedText = TranslateService.translate(textToTranslate, targetLanguage);
                 message("Translation: " + getColor(translatedTextColor) + translatedText,
                         getLayoutColor(),
                         getDefaultTextAlignment(),
@@ -99,13 +99,5 @@ public class TranslatePage extends Page {
                         out::println);
             }
         }
-    }
-
-    private static String translateText(String text, String targetLanguage) throws Exception {
-        String apiKey = getApiKey("DEEPL_API_KEY")
-                .orElseThrow(() -> new IllegalStateException("DEEPL_API_KEY is not set"));
-        Translator translator = new Translator(apiKey);
-        TextResult result = translator.translateText(text, null, targetLanguage);
-        return result.getText();
     }
 }
