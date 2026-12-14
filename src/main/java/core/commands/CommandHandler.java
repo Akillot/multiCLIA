@@ -5,6 +5,7 @@ import core.app.Action;
 import core.app.App;
 import core.app.AppRegistry;
 import core.app.SimpleApp;
+import core.external.AppManifest;
 import core.external.AppsApp;
 import core.external.ExternalApp;
 import core.external.ExternalApps;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static core.ui.configs.AppearanceConfigs.*;
+import static core.ui.configs.TextConfigs.insertControlChars;
 import static core.ui.configs.TextConfigs.message;
 import static java.lang.System.out;
 
@@ -69,7 +71,7 @@ public final class CommandHandler {
 
     private static final AppRegistry REGISTRY = createRegistry();
     private static final ExternalApps EXTERNAL_APPS =
-            new ExternalApps(ExternalApps.defaultHome(), REGISTRY, new AppConsentPrompt());
+            new ExternalApps(ExternalApps.defaultHome(), REGISTRY, new AppConsentPrompt(), CommandHandler::showAppTitle);
 
     public static AppRegistry registry() {
         return REGISTRY;
@@ -104,6 +106,14 @@ public final class CommandHandler {
             }
         }
         marginBorder(2, 1);
+    }
+
+    private static void showAppTitle(AppManifest manifest) {
+        String description = manifest.description().isEmpty() ? "" : " - " + manifest.description();
+        insertControlChars('n', 1);
+        message(getColor(getMainColor()) + manifest.name() + " " + manifest.version()
+                        + getColor(getLayoutColor()) + description,
+                getLayoutColor(), getDefaultTextAlignment(), 0, out::print);
     }
 
     private static List<App> toolsWithExternalApps() {

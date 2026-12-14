@@ -29,6 +29,7 @@ class ExternalAppsTest {
     @TempDir
     Path home;
     private final List<String> questions = new ArrayList<>();
+    private final List<String> titles = new ArrayList<>();
     private boolean answer = true;
     private AppRegistry registry;
     private ExternalApps apps;
@@ -40,7 +41,7 @@ class ExternalAppsTest {
         apps = new ExternalApps(home, registry, (manifest, dir, changed) -> {
             questions.add(manifest.id() + (changed ? " changed" : " new"));
             return answer;
-        });
+        }, manifest -> titles.add(manifest.name()));
         registry.register(new AppsApp(() -> apps));
         runner = new ActionRunner(registry);
     }
@@ -139,6 +140,35 @@ class ExternalAppsTest {
         assertFalse(apps.all().get(0).isRunning());
         assertThrows(IllegalStateException.class, () -> runner.run("fake.echo 1"));
         assertEquals(List.of("fake new", "fake new"), questions);
+    }
+
+    @Test
+    void titleIsShownOnceWhenAppStarts() throws Exception {
+        load("fake");
+        assertEquals(List.of(), titles);
+
+        runner.run("fake.echo 1");
+        runner.run("fake.echo 2");
+        assertEquals(List.of("Fake"), titles);
+    }
+
+    @Test
+    void titleIsNotShownWhenAppIsRefused() throws Exception {
+        answer = false;
+        load("fake");
+
+        assertThrows(IllegalStateException.class, () -> runner.run("fake.echo 1"));
+        assertEquals(List.of(), titles);
+    }
+
+    @Test
+    void openingTheAppAlwaysShowsItsTitleOnce() throws Exception {
+        App app = load("fake");
+
+        app.run();
+        assertEquals(List.of("Fake"), titles);
+        app.run();
+        assertEquals(List.of("Fake", "Fake"), titles);
     }
 
     @Test

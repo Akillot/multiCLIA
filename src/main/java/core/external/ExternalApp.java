@@ -21,7 +21,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
+import static core.ui.configs.AppearanceConfigs.getDefaultTextAlignment;
+import static core.ui.configs.TextConfigs.alignment;
 import static java.lang.System.out;
 
 public final class ExternalApp implements App, AutoCloseable {
@@ -36,16 +39,19 @@ public final class ExternalApp implements App, AutoCloseable {
     private final Path dataDir;
     private final TrustStore trustStore;
     private final Consent consent;
+    private final Consumer<AppManifest> showTitle;
 
     private volatile McpClient client;
     private List<Action> actions = List.of();
 
-    public ExternalApp(AppManifest manifest, Path appDir, Path dataDir, TrustStore trustStore, Consent consent) {
+    public ExternalApp(AppManifest manifest, Path appDir, Path dataDir, TrustStore trustStore, Consent consent,
+                       Consumer<AppManifest> showTitle) {
         this.manifest = manifest;
         this.appDir = appDir;
         this.dataDir = dataDir;
         this.trustStore = trustStore;
         this.consent = consent;
+        this.showTitle = showTitle;
     }
 
     @Override public String id() { return manifest.id(); }
@@ -69,11 +75,9 @@ public final class ExternalApp implements App, AutoCloseable {
 
     @Override
     public void run() {
-        out.println();
-        out.println(manifest.name() + " " + manifest.version()
-                + (manifest.description().isEmpty() ? "" : " - " + manifest.description()));
+        if (isRunning()) showTitle.accept(manifest);
         for (Action action : actions()) {
-            out.println("  " + ActionRunner.describe(this, action));
+            out.println(alignment(getDefaultTextAlignment()) + "  " + ActionRunner.describe(this, action));
         }
         out.println();
     }
@@ -97,6 +101,7 @@ public final class ExternalApp implements App, AutoCloseable {
             Files.createDirectories(dataDir);
             client = McpClient.start(processBuilder(), TIMEOUT);
             actions = toActions(client.listTools());
+            showTitle.accept(manifest);
         } catch (IOException e) {
             close();
             throw new IllegalStateException("App '" + id() + "' could not start: " + e.getMessage(), e);
