@@ -13,6 +13,8 @@ import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.*;
 
 public class DisplayManager {
+    private static final String CLEAR_SCROLLBACK = "\033[3J";
+
     public static String readLine() {
         return orExit(ConsoleInput.readText());
     }
@@ -71,6 +73,12 @@ public class DisplayManager {
     }
 
     public static void clearTerminal() {
+        clearScreen();
+        out.print(CLEAR_SCROLLBACK);
+        out.flush();
+    }
+
+    public static void clearScreen() {
         try {
             String operatingSystem = System.getProperty("os.name");
             if (operatingSystem.contains("Windows")) {
