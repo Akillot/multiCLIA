@@ -75,6 +75,8 @@ weather.get Kyiv
 
 Put text with spaces in quotes. `crypt hash abc` works the same as `crypt.hash abc`.
 
+Use `←` `→` to edit a line and `↑` `↓` in the main menu to repeat earlier commands. The history lives only until you quit.
+
 ## External Apps
 
 An external app is a folder with a `manifest.json` and a program in any language. MultiCLIA runs it as a separate process and talks to it over [MCP](https://modelcontextprotocol.io) (stdio), so an MCP server that only needs stdio and tools can be an app.
