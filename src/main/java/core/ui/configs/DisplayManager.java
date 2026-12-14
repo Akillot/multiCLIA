@@ -1,10 +1,11 @@
 package core.ui.configs;
 
 import core.app.App;
+import core.ui.input.ConsoleInput;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.Scanner;
+import java.util.Optional;
 
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.TextConfigs.*;
@@ -12,14 +13,20 @@ import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.*;
 
 public class DisplayManager {
-    private static final Scanner scanner = new Scanner(in);
-
     public static String readLine() {
-        if (!scanner.hasNextLine()) {
+        return orExit(ConsoleInput.readText());
+    }
+
+    public static String readCommand() {
+        return orExit(ConsoleInput.readCommand());
+    }
+
+    private static String orExit(Optional<String> input) {
+        if (input.isEmpty()) {
             out.println();
             exit(0);
         }
-        return scanner.nextLine();
+        return input.get();
     }
 
     public static void displayLogo(int alignment, String @NotNull [] logo) {

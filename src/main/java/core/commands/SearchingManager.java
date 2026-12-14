@@ -6,7 +6,7 @@ import core.app.AppRegistry;
 import java.util.Optional;
 
 import static core.ui.configs.AppearanceConfigs.*;
-import static core.ui.configs.DisplayManager.readLine;
+import static core.ui.configs.DisplayManager.readCommand;
 import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
@@ -21,7 +21,7 @@ public class SearchingManager {
                 getColor(getLayoutColor()) + getSearchingArrow(),
                 " ");
 
-        String input = readLine();
+        String input = readCommand();
         if (input.isBlank()) return;
 
         Optional<App> app = registry.find(input);
