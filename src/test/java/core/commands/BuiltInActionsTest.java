@@ -43,7 +43,7 @@ class BuiltInActionsTest {
         for (App app : CommandHandler.TOOLS) {
             for (Action action : app.actions()) {
                 String fullName = app.id() + "." + action.name();
-                assertTrue(ActionRunner.isActionCall(fullName), fullName);
+                assertTrue(runner.isActionCall(fullName), fullName);
                 assertTrue(names.add(fullName.toLowerCase(Locale.ROOT)), fullName + " is declared twice");
             }
         }

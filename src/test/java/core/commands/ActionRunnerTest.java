@@ -50,6 +50,12 @@ class ActionRunnerTest {
     }
 
     @Test
+    void actionCanBeWrittenWithSpaceInsteadOfDot() throws Exception {
+        assertEquals("a b+none", runner.run("demo join \"a b\""));
+        assertEquals("pong", runner.run("d ping"));
+    }
+
+    @Test
     void missingRequiredArgumentShowsUsage() {
         String message = errorOf("demo.join");
         assertTrue(message.contains("'first'"), message);
@@ -81,15 +87,21 @@ class ActionRunnerTest {
 
     @Test
     void recognizesActionCalls() {
-        assertTrue(ActionRunner.isActionCall("crypt.hash abc"));
-        assertTrue(ActionRunner.isActionCall("  weather.local  "));
-        assertTrue(ActionRunner.isActionCall("crypt.hash \"a.b\""));
+        assertTrue(runner.isActionCall("crypt.hash abc"));
+        assertTrue(runner.isActionCall("  weather.local  "));
+        assertTrue(runner.isActionCall("crypt.hash \"a.b\""));
 
-        assertFalse(ActionRunner.isActionCall("help"));
-        assertFalse(ActionRunner.isActionCall("hello a.b"));
-        assertFalse(ActionRunner.isActionCall("..."));
-        assertFalse(ActionRunner.isActionCall("crypt."));
-        assertFalse(ActionRunner.isActionCall(".hash"));
+        assertTrue(runner.isActionCall("demo join a"));
+        assertTrue(runner.isActionCall("d nope"));
+
+        assertFalse(runner.isActionCall("help"));
+        assertFalse(runner.isActionCall("demo"));
+        assertFalse(runner.isActionCall("help me"));
+        assertFalse(runner.isActionCall("hello..."));
+        assertFalse(runner.isActionCall("hello a.b"));
+        assertFalse(runner.isActionCall("..."));
+        assertFalse(runner.isActionCall("crypt."));
+        assertFalse(runner.isActionCall(".hash"));
     }
 
     private String errorOf(String line) {

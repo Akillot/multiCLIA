@@ -11,7 +11,7 @@ import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
 public class SearchingManager {
-    private static final AppRegistry registry = CommandHandler.createRegistry();
+    private static final AppRegistry registry = CommandHandler.registry();
     private static final ActionRunner actionRunner = new ActionRunner(registry);
 
     public static void search() throws Exception {
@@ -27,7 +27,7 @@ public class SearchingManager {
         Optional<App> app = registry.find(input);
         if (app.isPresent()) {
             app.get().run();
-        } else if (ActionRunner.isActionCall(input)) {
+        } else if (actionRunner.isActionCall(input)) {
             displayResult(actionRunner.run(input));
         } else {
             insertControlChars('n', 1);

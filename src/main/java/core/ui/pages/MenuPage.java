@@ -1,6 +1,7 @@
 package core.ui.pages;
 
 import core.AppVersion;
+import core.commands.CommandHandler;
 
 import lombok.Getter;
 
@@ -44,6 +45,7 @@ public class MenuPage {
     public static void displayMenu() {
         loadConfig();
         displayHeader();
+        loadExternalApps();
 
         while (true) {
             try {
@@ -59,6 +61,13 @@ public class MenuPage {
                         getDefaultDelay(),
                         out::print);
             }
+        }
+    }
+
+    private static void loadExternalApps() {
+        Runtime.getRuntime().addShutdownHook(new Thread(CommandHandler.externalApps()::stopAllNow));
+        for (String problem : CommandHandler.externalApps().reloadAll()) {
+            message(problem, getRejectionColor(), getDefaultTextAlignment(), 0, out::print);
         }
     }
 

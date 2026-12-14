@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 public final class ActionRunner {
 
-    private static final Pattern ACTION_CALL = Pattern.compile("[^\\s.\"]+\\.[^\\s.\"]+(\\s.*)?");
+    private static final Pattern ACTION_CALL = Pattern.compile("[^\\s.\"]+\\.[^\\s.\"][^\\s\"]*(\\s.*)?");
 
     private final AppRegistry registry;
 
@@ -21,19 +21,28 @@ public final class ActionRunner {
         this.registry = registry;
     }
 
-    public static boolean isActionCall(String line) {
-        return ACTION_CALL.matcher(line.trim()).matches();
+    public boolean isActionCall(String line) {
+        String trimmed = line.trim();
+        if (ACTION_CALL.matcher(trimmed).matches()) return true;
+
+        String[] words = trimmed.split("\\s+", 2);
+        return words.length == 2 && registry.find(words[0])
+                .filter(app -> !app.actions().isEmpty())
+                .isPresent();
     }
 
     public String run(String line) throws Exception {
         List<String> parts = InputSplitter.split(line);
         String[] path = parts.get(0).split("\\.", 2);
+        boolean dotted = path.length == 2;
+        String actionName = dotted ? path[1] : parts.get(1);
+        List<String> values = parts.subList(dotted ? 1 : 2, parts.size());
 
         App app = registry.find(path[0]).orElseThrow(() ->
                 new IllegalArgumentException("Unknown app '" + path[0] + "'. Type actions to see what you can run"));
-        Action action = findAction(app, path[1]);
+        Action action = findAction(app, actionName);
 
-        return action.run(bind(app, action, parts.subList(1, parts.size())));
+        return action.run(bind(app, action, values));
     }
 
     public static String usage(App app, Action action) {
@@ -42,6 +51,10 @@ public final class ActionRunner {
             usage.append(param.isRequired() ? " <" + param.name() + ">" : " [" + param.name() + "]");
         }
         return usage.toString();
+    }
+
+    public static String describe(App app, Action action) {
+        return usage(app, action) + (action.description().isBlank() ? "" : " - " + action.description());
     }
 
     private static Action findAction(App app, String name) {

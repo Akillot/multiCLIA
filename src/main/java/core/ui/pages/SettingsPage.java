@@ -2,6 +2,8 @@ package core.ui.pages;
 
 import com.sun.management.OperatingSystemMXBean;
 import core.Page;
+import core.commands.CommandHandler;
+import core.external.TrustStore;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -34,6 +36,7 @@ public class SettingsPage extends Page {
             {"Color table", "coltab"},
             {"Java", "j"},
             {"API", "a"},
+            {"Trust all apps", "trust"},
             {"Appearance info", "apri"},
             {"Appearance", "apr"},
             {"Clear", "cl"},
@@ -93,6 +96,7 @@ public class SettingsPage extends Page {
                     displayApiSettings();
                     insertControlChars('n',1);
                 }
+                case "trust all apps", "trust" -> switchTrustAll();
                 case "appearance info", "apri" -> displayDesignInfo();
                 case "appearance", "apr" -> changeDesign();
                 case "clear", "cl" -> clearTerminal();
@@ -105,6 +109,31 @@ public class SettingsPage extends Page {
                 }
                 default -> out.print("");
             }
+        }
+    }
+
+    private static void switchTrustAll() {
+        TrustStore trustStore = CommandHandler.externalApps().trustStore();
+        insertControlChars('n', 1);
+        try {
+            if (trustStore.trustsAll()) {
+                trustStore.setTrustAll(false);
+                message("Trust all apps: off. New and changed apps will ask before they run.",
+                        getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
+                return;
+            }
+
+            message("Any app in " + CommandHandler.externalApps().appsDir()
+                            + " will run without asking and can read and change your files.",
+                    getRejectionColor(), getDefaultTextAlignment(), getDefaultDelay(), out::print);
+            out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Type yes to turn it on: ");
+            boolean confirmed = readLine().trim().equalsIgnoreCase("yes");
+            if (confirmed) trustStore.setTrustAll(true);
+            message("Trust all apps: " + (confirmed ? "on" : "off"),
+                    getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
+        } catch (IOException e) {
+            message("Error: " + e.getMessage(),
+                    getRejectionColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
         }
     }
 

@@ -42,6 +42,11 @@ public class AppRegistry {
         apps.add(app);
     }
 
+    public void unregister(App app) {
+        byName.values().removeIf(registered -> registered == app);
+        apps.removeIf(registered -> registered == app);
+    }
+
     public Optional<App> find(String input) {
         if (input == null || input.isBlank()) {
             return Optional.empty();
