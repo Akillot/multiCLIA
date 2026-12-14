@@ -12,8 +12,9 @@ import static java.lang.System.out;
 
 public class SearchingManager {
     private static final AppRegistry registry = CommandHandler.createRegistry();
+    private static final ActionRunner actionRunner = new ActionRunner(registry);
 
-    public static void search() {
+    public static void search() throws Exception {
         slowMotionText(getDefaultDelay(),
                 getSearchingLineAlignment(),
                 false,
@@ -26,6 +27,8 @@ public class SearchingManager {
         Optional<App> app = registry.find(input);
         if (app.isPresent()) {
             app.get().run();
+        } else if (ActionRunner.isActionCall(input)) {
+            displayResult(actionRunner.run(input));
         } else {
             insertControlChars('n', 1);
             message("Unknown command: " + getColor(getMainColor()) + input.trim()
@@ -35,6 +38,16 @@ public class SearchingManager {
                     getDefaultTextAlignment(),
                     getDefaultDelay(),
                     out::println);
+        }
+    }
+
+    private static void displayResult(String result) {
+        insertControlChars('n', 1);
+        if (result.contains("\n")) {
+            out.println(getColor(getLayoutColor()) + result + RESET);
+            insertControlChars('n', 1);
+        } else {
+            message(result, getLayoutColor(), getDefaultTextAlignment(), 0, out::println);
         }
     }
 }

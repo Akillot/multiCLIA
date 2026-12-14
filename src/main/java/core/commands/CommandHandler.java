@@ -1,6 +1,7 @@
 package core.commands;
 
 import core.CommandManager;
+import core.app.Action;
 import core.app.App;
 import core.app.AppRegistry;
 import core.app.SimpleApp;
@@ -36,6 +37,8 @@ public final class CommandHandler {
                     () -> DisplayManager.displayAppList("List of basic commands", CommandHandler.SYSTEM_COMMANDS)),
             new SimpleApp("tools", "Tools", List.of("t"), "List available tools",
                     () -> DisplayManager.displayAppList("List of available tools", CommandHandler.TOOLS)),
+            new SimpleApp("actions", "Actions", List.of("act"), "List actions you can run in one line",
+                    CommandHandler::showActions),
             new SimpleApp("info", "Info", List.of("i"), "About MultiCLIA", CommandHandler::showInfo),
             new SimpleApp("restart", "Restart", List.of("r"), "Clear the screen and redraw the menu",
                     CommandManager::clearAndRestartApp),
@@ -63,6 +66,20 @@ public final class CommandHandler {
         SYSTEM_COMMANDS.forEach(registry::register);
         TOOLS.forEach(registry::register);
         return registry;
+    }
+
+    private static void showActions() {
+        marginBorder(1, 2);
+        message("List of actions, for example: " + getColor(getMainColor()) + "crypt.hash \"hello world\"",
+                getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
+        for (App app : TOOLS) {
+            for (Action action : app.actions()) {
+                message("·  " + getColor(getMainColor()) + ActionRunner.usage(app, action)
+                                + getColor(getLayoutColor()) + " - " + action.description(),
+                        getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::print);
+            }
+        }
+        marginBorder(2, 1);
     }
 
     private static void showInfo() {
