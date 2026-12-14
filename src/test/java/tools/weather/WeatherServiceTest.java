@@ -43,4 +43,13 @@ class WeatherServiceTest {
     void invalidJsonIsAnIoError() {
         assertThrows(IOException.class, () -> WeatherService.parseLocation("not json"));
     }
+
+    @Test
+    void httpErrorsExplainWhatToDo() {
+        assertTrue(WeatherService.weatherError(401, "Kyiv").contains("OPEN_WEATHER_API_KEY"));
+        assertTrue(WeatherService.weatherError(401, "Kyiv").contains("settings"));
+        assertTrue(WeatherService.weatherError(404, "Kyivv").contains("'Kyivv'"));
+        assertTrue(WeatherService.weatherError(429, "Kyiv").contains("limit"));
+        assertTrue(WeatherService.weatherError(500, "Kyiv").contains("500"));
+    }
 }

@@ -9,6 +9,7 @@ import okhttp3.Response;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.function.IntFunction;
 
 import static core.ui.configs.ApiConfigs.getApiKey;
 
@@ -29,11 +30,11 @@ public class WeatherService {
 
         String encodedCity = URLEncoder.encode(city, StandardCharsets.UTF_8);
         String url = String.format(BASE_URL, encodedCity, apiKey);
-        return parseWeather(city, get(url, "Unable to fetch weather data"));
+        return parseWeather(city, get(url, code -> weatherError(code, city)));
     }
 
     public static Location locate() throws IOException {
-        return parseLocation(get(GEO_IP_URL, "Unable to determine location"));
+        return parseLocation(get(GEO_IP_URL, code -> "Unable to determine location. HTTP Code: " + code));
     }
 
     static WeatherData parseWeather(String city, String json) throws IOException {
@@ -52,11 +53,21 @@ public class WeatherService {
         return new Location(required(root, "city").asText(), required(root, "country").asText());
     }
 
-    private static String get(String url, String errorPrefix) throws IOException {
+    static String weatherError(int code, String city) {
+        return switch (code) {
+            case 401 -> "OpenWeather rejected " + API_KEY_NAME
+                    + ". Replace it in settings → api. A new key can take a few hours to start working";
+            case 404 -> "City '" + city + "' was not found";
+            case 429 -> "OpenWeather request limit is reached. Try again later";
+            default -> "Unable to fetch weather data. HTTP Code: " + code;
+        };
+    }
+
+    private static String get(String url, IntFunction<String> errorText) throws IOException {
         Request request = new Request.Builder().url(url).build();
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful() || response.body() == null) {
-                throw new IOException(errorPrefix + ". HTTP Code: " + response.code());
+                throw new IOException(errorText.apply(response.code()));
             }
             return response.body().string();
         }
