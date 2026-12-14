@@ -1,6 +1,8 @@
 package tools.time;
 
 import core.Page;
+import core.app.Action;
+import core.app.Param;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.*;
@@ -20,6 +22,18 @@ public class TimePage extends Page {
 
     public TimePage() {
         super("time", "Time", List.of("tm"), "Clock, calendar and time zones");
+    }
+
+    @Override
+    public List<Action> actions() {
+        return List.of(new Action(
+                "now",
+                "Current time, local or in a time zone",
+                List.of(Param.optional("zone", "Time zone, e.g. Europe/Paris")),
+                args -> args.get("zone")
+                        .map(TimeService::nowIn)
+                        .orElseGet(TimeService::now)
+                        .format(TimeService.ZONED_FORMAT)));
     }
 
     private String[][] commands = {

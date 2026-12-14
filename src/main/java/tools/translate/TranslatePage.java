@@ -1,6 +1,8 @@
 package tools.translate;
 
 import core.Page;
+import core.app.Action;
+import core.app.Param;
 
 import java.util.List;
 
@@ -23,6 +25,16 @@ public class TranslatePage extends Page {
 
     public TranslatePage() {
         super("translate", "Translate", List.of("tran"), "Translate text with DeepL");
+    }
+
+    @Override
+    public List<Action> actions() {
+        return List.of(new Action(
+                "text",
+                "Translate a text with DeepL",
+                List.of(Param.required("text", "Text to translate"),
+                        Param.required("lang", "Target language, e.g. EN-US or UK")),
+                args -> TranslateService.translate(args.require("text"), args.require("lang"))));
     }
 
     @Setter @Getter

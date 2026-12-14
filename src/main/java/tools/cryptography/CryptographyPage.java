@@ -41,6 +41,16 @@ public class CryptographyPage extends Page {
                         "SHA-256 hash of a text",
                         List.of(Param.required("text", "Text to hash")),
                         args -> CryptoService.sha256Hex(args.require("text"))
+                ),
+                new Action(
+                        "password",
+                        "Random password",
+                        List.of(Param.required("length", "Password length, "
+                                        + CryptoService.MIN_PASSWORD_LENGTH + "-" + CryptoService.MAX_PASSWORD_LENGTH),
+                                Param.required("level", "light, medium, strong or extra")),
+                        args -> CryptoService.generatePassword(
+                                args.requireInt("length"),
+                                PasswordLevel.require(args.require("level")))
                 )
         );
     }

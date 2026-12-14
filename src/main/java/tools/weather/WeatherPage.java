@@ -1,6 +1,8 @@
 package tools.weather;
 
 import core.Page;
+import core.app.Action;
+import core.app.Param;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -21,6 +23,29 @@ public class WeatherPage extends Page {
 
     public WeatherPage() {
         super("weather", "Weather", List.of("w"), "Weather by city or your location");
+    }
+
+    @Override
+    public List<Action> actions() {
+        return List.of(
+                new Action(
+                        "get",
+                        "Current weather in a city",
+                        List.of(Param.required("city", "City name")),
+                        args -> describe(WeatherService.fetch(args.require("city")))),
+                new Action(
+                        "local",
+                        "Current weather at your location (by IP)",
+                        List.of(),
+                        args -> describe(WeatherService.fetch(WeatherService.locate().city()))));
+    }
+
+    static String describe(WeatherData weather) {
+        return weather.city() + ": " + weather.description()
+                + ", " + weather.temperature() + "°C"
+                + ", wind " + weather.windSpeed() + " m/s"
+                + ", humidity " + weather.humidity() + "%"
+                + ", pressure " + weather.pressure() + " hPa";
     }
 
     private static final Path currentDirectory = Paths.get("").toAbsolutePath();

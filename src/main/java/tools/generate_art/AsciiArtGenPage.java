@@ -1,6 +1,8 @@
 package tools.generate_art;
 
 import core.Page;
+import core.app.Action;
+import core.app.Param;
 
 import java.util.List;
 
@@ -18,6 +20,15 @@ public class AsciiArtGenPage extends Page {
 
     public AsciiArtGenPage() {
         super("genart", "ASCII art", List.of("art"), "Turn text into an ASCII banner");
+    }
+
+    @Override
+    public List<Action> actions() {
+        return List.of(new Action(
+                "banner",
+                "ASCII banner from a text",
+                List.of(Param.required("text", "Text to draw")),
+                args -> BannerGenerator.banner(args.require("text"))));
     }
 
     private static final String[] ART_ASCII_LOGO = {

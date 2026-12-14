@@ -17,4 +17,13 @@ public record Args(Map<String, String> values) {
     public String require(String name) {
         return get(name).orElseThrow(() -> new IllegalArgumentException("Missing required argument '" + name + "'"));
     }
+
+    public int requireInt(String name) {
+        String value = require(name).trim();
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Argument '" + name + "' must be a whole number, got '" + value + "'", e);
+        }
+    }
 }

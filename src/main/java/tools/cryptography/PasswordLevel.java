@@ -31,4 +31,9 @@ public enum PasswordLevel {
         }
         return Optional.empty();
     }
+
+    public static PasswordLevel require(String input) {
+        return parse(input).orElseThrow(() -> new IllegalArgumentException(
+                "Unknown password level '" + input + "'. Use light, medium, strong or extra"));
+    }
 }
