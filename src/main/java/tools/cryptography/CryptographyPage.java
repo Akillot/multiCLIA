@@ -1,6 +1,8 @@
 package tools.cryptography;
 
 import core.Page;
+import core.app.Action;
+import core.app.Param;
 
 import java.util.List;
 
@@ -31,8 +33,17 @@ public class CryptographyPage extends Page {
     private static final int strongComplexityColor = 177;
     private static final int extraComplexityColor = 201;
 
-
-
+    @Override
+    public List<Action> actions() {
+        return List.of(
+                new Action(
+                        "hash",
+                        "SHA-256 hash of a text",
+                        List.of(Param.required("text", "Text to hash")),
+                        args -> CryptoService.sha256Hex(args.require("text"))
+                )
+        );
+    }
 
     private String[][] commands = {
             {"Encryption", "en"},
