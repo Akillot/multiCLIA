@@ -59,7 +59,7 @@ public class MenuPage {
                         getRejectionColor(),
                         getDefaultTextAlignment(),
                         getDefaultDelay(),
-                        out::print);
+                        out::println);
             }
         }
     }
