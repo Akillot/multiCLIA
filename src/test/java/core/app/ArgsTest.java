@@ -81,4 +81,17 @@ class ArgsTest {
         source.put("city", null);
         assertThrows(NullPointerException.class, () -> new Args(source));
     }
+
+    @Test
+    void requireIntParsesNumber() {
+        assertEquals(12, new Args(Map.of("length", " 12 ")).requireInt("length"));
+    }
+
+    @Test
+    void requireIntNamesArgumentAndBadValue() {
+        Args args = new Args(Map.of("length", "twelve"));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> args.requireInt("length"));
+        assertTrue(ex.getMessage().contains("'length'"));
+        assertTrue(ex.getMessage().contains("'twelve'"));
+    }
 }
