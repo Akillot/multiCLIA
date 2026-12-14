@@ -62,15 +62,71 @@ multiclia
 
 > **Note:** Homebrew formula may have issues on some setups. Contributions welcome.
 
+## Actions
+
+Run a tool in one line, without opening its page. Type `actions` to see all of them.
+
+```
+crypt.hash "hello world"
+crypt.password 12 strong
+time.now Asia/Tokyo
+weather.get Kyiv
+```
+
+Put text with spaces in quotes. `crypt hash abc` works the same as `crypt.hash abc`.
+
+## External Apps
+
+An external app is a folder with a `manifest.json` and a program in any language. MultiCLIA runs it as a separate process and talks to it over [MCP](https://modelcontextprotocol.io) (stdio), so an MCP server that only needs stdio and tools can be an app.
+
+Try the example (needs Python 3):
+
+```bash
+mkdir -p ~/.multiclia/apps
+cp -R examples/apps/dice ~/.multiclia/apps/
+```
+
+Then in MultiCLIA:
+
+```
+apps reload
+dice.roll 6 3
+```
+
+| Command | What it does |
+|---------|-------------|
+| `apps list` | Show installed apps |
+| `apps reload [id]` | Reload one app or all of them after an edit |
+| `apps remove <id>` | Move the app folder to `~/.multiclia/trash` |
+
+`manifest.json`:
+
+```json
+{
+  "id": "dice",
+  "name": "Dice",
+  "version": "1.0.0",
+  "description": "Roll dice and flip a coin",
+  "aliases": [],
+  "command": ["python3", "server.py"]
+}
+```
+
+`id` must match the folder name. Only `id` and `command` are required. Store the app's data in the folder from the `MULTICLIA_DATA_DIR` environment variable, not next to its code.
+
+> **Security:** an external app is not sandboxed. It runs with your permissions and can read and change your files. MultiCLIA asks before the first run and again when the app's files change. `settings → trust` turns the question off for all apps.
+
 ## Project Structure
 
 ```
 src/main/java/
 ├── core/                     # Application core
 │   ├── init/                 # App launcher and bootstrapping
-│   ├── commands/             # Command definitions
+│   ├── app/                  # App, Action, Param, Args, AppRegistry
+│   ├── commands/             # Built-in commands, action calls
+│   ├── external/             # External apps: manifest, trust, MCP client
 │   ├── ui/                   # Interactive menu and navigation
-│   ├── CommandManager.java   # Command routing
+│   ├── CommandManager.java   # Screen helpers
 │   └── Page.java             # Page model
 └── tools/                    # Feature modules
     ├── ai/                   # OpenAI integration
@@ -111,7 +167,7 @@ Contributions are welcome. If you want to add a new tool module:
 
 1. Fork the repo
 2. Create a new package under `src/main/java/tools/`
-3. Register the command in `CommandManager.java`
+3. Extend `Page` and add it to `TOOLS` in `CommandHandler.java`
 4. Submit a PR
 
 ## License
