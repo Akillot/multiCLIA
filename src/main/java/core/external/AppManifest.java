@@ -1,6 +1,7 @@
 package core.external;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import core.Platform;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -53,6 +54,10 @@ public record AppManifest(String id,
     }
 
     static AppManifest parse(String json) throws IOException {
+        return parse(json, Platform.isWindows());
+    }
+
+    static AppManifest parse(String json, boolean windows) throws IOException {
         JsonNode root;
         try {
             root = MAPPER.readTree(json);
@@ -69,10 +74,15 @@ public record AppManifest(String id,
                     text(root, "name", id),
                     text(root, "version", "0.0.0"),
                     text(root, "description", ""),
-                    textList(root, "command"));
+                    command(root, windows));
         } catch (IllegalArgumentException e) {
             throw new IOException(FILE_NAME + ": " + e.getMessage(), e);
         }
+    }
+
+    private static List<String> command(JsonNode root, boolean windows) {
+        List<String> windowsCommand = textList(root, "windowsCommand");
+        return windows && !windowsCommand.isEmpty() ? windowsCommand : textList(root, "command");
     }
 
     private static String text(JsonNode root, String field, String fallback) {

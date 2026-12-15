@@ -3,5 +3,6 @@
   "name": "Dice",
   "version": "1.0.0",
   "description": "Roll dice and flip a coin",
-  "command": ["python3", "server.py"]
+  "command": ["python3", "server.py"],
+  "windowsCommand": ["python", "server.py"]
 }
