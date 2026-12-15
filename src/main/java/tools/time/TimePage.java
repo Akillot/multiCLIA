@@ -1,14 +1,17 @@
 package tools.time;
 
 import core.Page;
+import core.app.Command;
 import core.app.Action;
 import core.app.Param;
+import core.ui.input.ConsoleInput;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.*;
 import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalLong;
 
 import static core.ui.configs.DisplayManager.readLine;
 import static core.CommandManager.*;
@@ -21,7 +24,17 @@ import static java.lang.System.out;
 public class TimePage extends Page {
 
     public TimePage() {
-        super("time", "Time", List.of("tm"), "Clock, calendar and time zones");
+        super("time", "Time", "Clock, calendar and time zones");
+    }
+
+    @Override
+    public List<Command> commands() {
+        return List.of(
+                Command.of("now", "Current time and time zone", TimePage::displayCurrentTime),
+                Command.of("calendar", "This month", TimePage::displayCalendar),
+                Command.of("timer", "Count down minutes, e.g. 5, 1:30, 1h20m", TimePage::runTimer),
+                Command.of("stopwatch", "Measure how long something takes", TimePage::runStopwatch),
+                Command.of("zone", "Time in another time zone", TimePage::displayCustomTimeZone));
     }
 
     @Override
@@ -36,16 +49,6 @@ public class TimePage extends Page {
                         .format(TimeService.ZONED_FORMAT)));
     }
 
-    private String[][] commands = {
-            {"Current time", "ct"},
-            {"Calendar", "c"},
-            {"Timer", "t"},
-            {"Stopwatch", "sw"},
-            {"Time zone", "tz"},
-            {"Clear", "cl"},
-            {"Help", "h"},
-            {"Quit", "q"}
-    };
 
     private static final String[] TIME_ASCII_LOGO = {
             "╔═══════════════════════════════════╗",
@@ -60,44 +63,14 @@ public class TimePage extends Page {
             "╚═══════════════════════════════════╝"
     };
 
-    public void displayMenu() {
+
+    @Override
+    protected void drawPage() {
         marginBorder(1,2);
         clearTerminal();
         displayLogo(getDefaultTextAlignment(),TIME_ASCII_LOGO);
         insertControlChars('n',1);
-        displayListOfCommands(commands);
-
-        while (true) {
-            slowMotionText(getDefaultDelay(),
-                    getAcceptanceColor(),
-                    false,
-                    getColor(getLayoutColor()) + getSearchingArrow(),
-                    " ");
-
-            String input = readLine().toLowerCase();
-
-            switch (input) {
-                case "current time", "ct" -> displayCurrentTime();
-                case "calendar", "c" -> displayCalendar();
-                case "app runtime", "ar" -> displayAppRuntime();
-                case "timer", "t" -> runTimer();
-                case "stopwatch", "sw" -> runStopwatch();
-                case "time zone", "tz" -> displayCustomTimeZone();
-                case "clear", "cl" -> clearTerminal();
-                case "help", "h" -> displayListOfCommands(commands);
-                case "quit", "q", "exit", "e" -> {
-                    exitPageFormatting();
-                    clearAndRestartApp();
-                    return;
-                }
-                default -> out.print("");
-            }
-        }
-    }
-
-    @Override
-    protected void displayListOfCommands(String[][] commands) {
-        super.displayListOfCommands(commands);
+        displayListOfCommands();
     }
 
     private static void displayCurrentTime() {
@@ -119,107 +92,82 @@ public class TimePage extends Page {
         return TimeService.now().format(TimeService.LOCAL_FORMAT);
     }
 
-    private static void displayAppRuntime() {
-        insertControlChars('n',1);
-    }
     private static String getCurrentTimeZone() {
         return TimeService.now().getZone().toString();
     }
-    private static volatile boolean isTimerRunning = false;
-
     private static void runTimer() {
         while (true) {
-            insertControlChars('n',1);
+            insertControlChars('n', 1);
             out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor())
-                    + "Enter time in seconds (or '" + getColor(getMainColor())
-                    + "q" + getColor(getLayoutColor()) + "' to close the timer): ");
+                    + "Minutes [e.g. " + getColor(getMainColor()) + "5" + getColor(getLayoutColor()) + ", "
+                    + getColor(getMainColor()) + "1:30" + getColor(getLayoutColor()) + ", "
+                    + getColor(getMainColor()) + "1h20m" + getColor(getLayoutColor()) + ", "
+                    + getColor(getMainColor()) + "45s" + getColor(getLayoutColor()) + "] or '"
+                    + getColor(getMainColor()) + "quit" + getColor(getLayoutColor()) + "' to cancel: ");
 
-            String input = readLine();
+            String input = readLine().trim();
+            if (exitCheck(input)) return;
 
-            if (exitCheck(input)) break;
-
-            try {
-                double seconds = Double.parseDouble(input);
-                if (seconds < 0) {
-                    message("Time cannot be negative.",
-                            getLayoutColor(),
-                            getDefaultTextAlignment(),
-                            getDefaultDelay(),
-                            out::print);
-
-                    continue;
-                }
-                if (isTimerRunning) {
-                    message("A timer is already running" + getColor(getLayoutColor())
-                                    + ". Please wait or stop it.",
-                            getMainColor(),
-                            getDefaultTextAlignment(),
-                            getDefaultDelay(),
-                            out::print);
-                    continue;
-                }
-                if(input.equalsIgnoreCase("q")) {
-                    isTimerRunning = false;
-
-                }
-                isTimerRunning = true;
-                startAsyncTimer(seconds);
-
-            } catch (NumberFormatException e) {
-                out.println(alignment(getDefaultTextAlignment()) + getColor(getRejectionColor())
-                        + "Invalid input" + getColor(getLayoutColor()) + ". Please enter a valid number.");
-            }
-        }
-    }
-
-    private static void startAsyncTimer(double seconds) {
-        new Thread(() -> {
-            try {
-                for (double i = seconds; i >= 0; i--) {
-                    if (!isTimerRunning) {
-                        message("Timer stopped.",
-                                getMainColor(),
-                                getDefaultTextAlignment(),
-                                getDefaultDelay(),
-                                out::print);
-                        return;
-                    }
-                    out.print("\r" + alignment(getDefaultTextAlignment()) + getColor(getLayoutColor())
-                            + "Time left: " + getColor(getMainColor())
-                            + i + getColor(getLayoutColor()) + " sec");
-                    Thread.sleep(1000);
-                }
-                if (isTimerRunning) {
-
-                    insertControlChars('r', 1);
-                    message("Time is up",
-                            getLayoutColor(),
-                            getDefaultTextAlignment(),
-                            getDefaultDelay(),
-                            out::print);
-
-                    out.print(alignment(getDefaultTextAlignment())
-                            + getColor(getLayoutColor()) + "Status: "
-                            + getColor(getAcceptanceColor()) + " ✓");
-
-                    insertControlChars('n', 1);
-                }
-
-                insertControlChars('n',1);
-                out.print(alignment(getDefaultTextAlignment())
-                        + getColor(getLayoutColor()) + "Enter time in seconds (or '"
-                        + getColor(getMainColor()) + "q" + getColor(getLayoutColor()) + "' to close): ");
-
-            } catch (InterruptedException e) {
-                message("Timer interrupted" + getColor(getLayoutColor()) + ".",
+            OptionalLong millis = TimerDuration.parse(input);
+            if (millis.isEmpty()) {
+                message("Not a time" + getColor(getLayoutColor()) + ". Use minutes like 5, or 1:30, 1h20m, 45s. Up to 24 hours.",
                         getRejectionColor(),
                         getDefaultTextAlignment(),
                         getDefaultDelay(),
                         out::print);
-            } finally {
-                isTimerRunning = false;
+                continue;
             }
-        }).start();
+            countDown(millis.getAsLong());
+            return;
+        }
+    }
+
+    private static void countDown(long totalMillis) {
+        insertControlChars('n', 1);
+        message("Press [" + getColor(getMainColor()) + "Enter" + getColor(getLayoutColor()) + "] to stop.",
+                getLayoutColor(),
+                getDefaultTextAlignment(),
+                getDefaultDelay(),
+                out::println);
+
+
+        long end = System.currentTimeMillis() + totalMillis;
+        try {
+            while (true) {
+                long left = end - System.currentTimeMillis();
+                if (left <= 0) break;
+                long shown = (left + 999) / 1000;
+                out.print("\r\033[2K" + alignment(getDefaultTextAlignment()) + getColor(getLayoutColor())
+                        + "Time left: " + getColor(getMainColor()) + clock(shown));
+                out.flush();
+                if (ConsoleInput.waitForEnter(left - (shown - 1) * 1000)) {
+                    out.print("\r\033[1A\033[2K");
+                    message("Timer stopped with " + getColor(getMainColor()) + clock(shown)
+                                    + getColor(getLayoutColor()) + " left.",
+                            getLayoutColor(),
+                            getDefaultTextAlignment(),
+                            getDefaultDelay(),
+                            out::println);
+                    return;
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        out.print("\r\033[2K\007");
+        message("Time is up " + getColor(getAcceptanceColor()) + "✓",
+                getLayoutColor(),
+                getDefaultTextAlignment(),
+                getDefaultDelay(),
+                out::println);
+    }
+
+    static String clock(long seconds) {
+        long h = seconds / 3600;
+        long m = seconds % 3600 / 60;
+        long s = seconds % 60;
+        return h > 0 ? String.format("%d:%02d:%02d", h, m, s) : String.format("%02d:%02d", m, s);
     }
 
     private static void runStopwatch() {
@@ -292,11 +240,7 @@ public class TimePage extends Page {
     }
 
     private static boolean exitCheck(@NotNull String inputZone) {
-        if (inputZone.equalsIgnoreCase("q")) {
-            if (isTimerRunning) {
-                isTimerRunning = false;
-                insertControlChars('n', 1);
-            }
+        if (inputZone.equalsIgnoreCase("quit")) {
             message("Terminated correctly"
                             + getColor(getLayoutColor()) + ". " + getColor(getMainColor())
                             + "You are in time menu" + getColor(getLayoutColor()) + ".",

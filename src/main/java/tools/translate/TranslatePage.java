@@ -1,5 +1,6 @@
 package tools.translate;
 
+import core.ui.Navigation;
 import core.Page;
 import core.app.Action;
 import core.app.Param;
@@ -12,9 +13,7 @@ import lombok.Setter;
 
 
 import static core.ui.configs.DisplayManager.readLine;
-import static core.CommandManager.clearAndRestartApp;
 import static core.ui.configs.ApiConfigs.getApiKey;
-import static core.CommandManager.exitPageFormatting;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.clearTerminal;
 import static core.ui.configs.DisplayManager.displayLogo;
@@ -24,7 +23,7 @@ import static java.lang.System.out;
 public class TranslatePage extends Page {
 
     public TranslatePage() {
-        super("translate", "Translate", List.of("tran"), "Translate text with DeepL");
+        super("translate", "Translate", "Translate text with DeepL");
     }
 
     @Override
@@ -74,15 +73,13 @@ public class TranslatePage extends Page {
         while (true) {
             out.print(alignment(getDefaultTextAlignment())
                     + getColor(getLayoutColor()) + "Enter text to translate [Enter "
-                    + getColor(getMainColor()) + "q" + getColor(getLayoutColor()) + " to quit]: ");
+                    + getColor(getMainColor()) + "quit" + getColor(getLayoutColor()) + " to leave]: ");
 
             String textToTranslate = readLine();
 
-            if (textToTranslate.equalsIgnoreCase("q")
-                    || textToTranslate.equalsIgnoreCase("quit")) {
+            if (textToTranslate.equalsIgnoreCase("quit")) {
 
-                exitPageFormatting();
-                clearAndRestartApp();
+                Navigation.get().back();
                 break;
             }
 

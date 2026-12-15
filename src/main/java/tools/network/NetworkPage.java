@@ -1,6 +1,9 @@
 package tools.network;
 
 import core.Page;
+import core.app.Command;
+
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.*;
@@ -23,22 +26,22 @@ import static tools.network.HttpRequestTester.displayHttpTesting;
 public class NetworkPage extends Page {
 
     public NetworkPage() {
-        super("network", "Network", List.of("n"), "IP, port scan, ping, traceroute, DNS, HTTP tester");
+        super("network", "Network", "IP, port scan, ping, traceroute, DNS, HTTP tester");
     }
 
-    private String[][] commands = {
-            {"IP-address", "ip"},
-            {"Scan ports", "sp"},
-            {"Ping host", "ph"},
-            {"Trace rout", "tr"},
-            {"Look up DNS records", "lr"},
-            {"Http request testing", "hrt"},
-            {"Network stats", "ns"},
-            {"Network interfaces", "ni"},
-            {"Clear", "cl"},
-            {"Help", "h"},
-            {"Quit", "q"}
-    };
+    @Override
+    public List<Command> commands() {
+        return List.of(
+                Command.of("ip", "Your local and public IP address", NetworkPage::displayUserIp),
+                Command.of("ports", "Scan open ports of a host", NetworkPage::scanPorts),
+                Command.of("ping", "Ping a host", NetworkPage::pingHost),
+                Command.of("trace", "Trace the route to a host", NetworkPage::traceRout),
+                Command.of("dns", "Look up DNS records", NetworkPage::nsLookUp),
+                Command.of("http", "Send an HTTP request and see the answer", HttpRequestTester::displayHttpTesting),
+                Command.of("stats", "Open network connections", NetworkPage::netStat),
+                Command.of("interfaces", "Network interfaces of this computer", NetworkPage::displayNetworkInterfaces));
+    }
+
 
     private static final String[] NETWORK_ASCII_LOGO = {
             "╔══════════════════════════════════════════════════════════════════╗",
@@ -53,47 +56,15 @@ public class NetworkPage extends Page {
             "╚══════════════════════════════════════════════════════════════════╝"
     };
 
-    public void displayMenu() {
+
+    @Override
+    protected void drawPage() {
         marginBorder(1, 2);
         clearTerminal();
         displayLogo(getDefaultTextAlignment(), NETWORK_ASCII_LOGO);
         insertControlChars('n',1);
 
-        displayListOfCommands(commands);
-
-        while (true) {
-            slowMotionText(getDefaultDelay(),
-                    getSearchingLineAlignment(),
-                    false,
-                    getColor(getLayoutColor()) + getSearchingArrow(),
-                    " ");
-
-            String input = readLine().toLowerCase();
-
-            switch (input) {
-                case "ip-address", "ip" -> displayUserIp();
-                case "scan ports", "sp" -> scanPorts();
-                case "ping host", "ph" -> pingHost();
-                case "trace rout", "tr" -> traceRout();
-                case "http request testing", "hrt" -> displayHttpTesting();
-                case "look up dns records", "lr" -> nsLookUp();
-                case "network stats", "ns" -> netStat();
-                case "network interfaces", "ni" -> displayNetworkInterfaces();
-                case "clear", "cl" -> clearTerminal();
-                case "help", "h" -> displayListOfCommands(commands);
-                case "quit", "q", "exit", "e" -> {
-                    exitPageFormatting();
-                    clearAndRestartApp();
-                    return;
-                }
-                default -> out.print("");
-            }
-        }
-    }
-
-    @Override
-    protected void displayListOfCommands(String[][] commands) {
-        super.displayListOfCommands(commands);
+        displayListOfCommands();
     }
 
     private static void displayUserIp() {

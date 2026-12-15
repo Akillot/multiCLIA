@@ -8,7 +8,6 @@ import core.app.Action;
 import core.app.App;
 import core.app.Args;
 import core.app.Param;
-import core.commands.ActionRunner;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -21,11 +20,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
-
-import static core.ui.configs.AppearanceConfigs.getDefaultTextAlignment;
-import static core.ui.configs.TextConfigs.alignment;
-import static java.lang.System.out;
 
 public final class ExternalApp implements App, AutoCloseable {
 
@@ -38,25 +32,21 @@ public final class ExternalApp implements App, AutoCloseable {
     private final Path appDir;
     private final Path dataDir;
     private final TrustStore trustStore;
-    private final Consent consent;
-    private final Consumer<AppManifest> showTitle;
+    private final AppUi ui;
 
     private volatile McpClient client;
     private List<Action> actions = List.of();
 
-    public ExternalApp(AppManifest manifest, Path appDir, Path dataDir, TrustStore trustStore, Consent consent,
-                       Consumer<AppManifest> showTitle) {
+    public ExternalApp(AppManifest manifest, Path appDir, Path dataDir, TrustStore trustStore, AppUi ui) {
         this.manifest = manifest;
         this.appDir = appDir;
         this.dataDir = dataDir;
         this.trustStore = trustStore;
-        this.consent = consent;
-        this.showTitle = showTitle;
+        this.ui = ui;
     }
 
     @Override public String id() { return manifest.id(); }
     @Override public String name() { return manifest.name(); }
-    @Override public List<String> aliases() { return manifest.aliases(); }
     @Override public String description() { return manifest.description(); }
 
     public String version() {
@@ -75,11 +65,8 @@ public final class ExternalApp implements App, AutoCloseable {
 
     @Override
     public void run() {
-        if (isRunning()) showTitle.accept(manifest);
-        for (Action action : actions()) {
-            out.println(alignment(getDefaultTextAlignment()) + "  " + ActionRunner.describe(this, action));
-        }
-        out.println();
+        actions();
+        ui.openPage(this, manifest);
     }
 
     @Override
@@ -101,7 +88,7 @@ public final class ExternalApp implements App, AutoCloseable {
             Files.createDirectories(dataDir);
             client = McpClient.start(processBuilder(), TIMEOUT);
             actions = toActions(client.listTools());
-            showTitle.accept(manifest);
+            ui.started(manifest);
         } catch (IOException e) {
             close();
             throw new IllegalStateException("App '" + id() + "' could not start: " + e.getMessage(), e);
@@ -117,7 +104,7 @@ public final class ExternalApp implements App, AutoCloseable {
         TrustStore.Status status = trustStore.status(id(), fingerprint);
         if (status == TrustStore.Status.TRUSTED) return;
 
-        if (!consent.allow(manifest, appDir, status == TrustStore.Status.CHANGED)) {
+        if (!ui.allow(manifest, appDir, status == TrustStore.Status.CHANGED)) {
             throw new IllegalStateException("App '" + id() + "' was not started: you did not allow it");
         }
         trustStore.trust(id(), fingerprint);

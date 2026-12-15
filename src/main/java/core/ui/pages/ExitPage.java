@@ -1,5 +1,7 @@
 package core.ui.pages;
 
+import core.ui.Navigation;
+
 import static core.ui.configs.DisplayManager.readLine;
 import static core.CommandManager.*;
 import static core.ui.configs.AppearanceConfigs.*;
@@ -45,8 +47,7 @@ public class ExitPage {
                     return;
                 }
                 case "n", "-" -> {
-                    exitPageFormatting();
-                    clearAndRestartApp();
+                    Navigation.get().back();
                     return;
                 }
                 default -> { }

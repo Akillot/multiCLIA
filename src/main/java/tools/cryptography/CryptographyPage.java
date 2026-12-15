@@ -1,6 +1,7 @@
 package tools.cryptography;
 
 import core.Page;
+import core.app.Command;
 import core.app.Action;
 import core.app.Param;
 
@@ -25,13 +26,22 @@ import static java.lang.System.out;
 public class CryptographyPage extends Page {
 
     public CryptographyPage() {
-        super("crypt", "Cryptography", List.of("cr"), "Encryption, hashing and password generator");
+        super("crypto", "Crypto", "Encryption, hashing and password generator");
     }
 
-    private static final int easyComplexityColor = 85;
-    private static final int mediumComplexityColor = 214;
-    private static final int strongComplexityColor = 177;
-    private static final int extraComplexityColor = 201;
+    @Override
+    public List<Command> commands() {
+        return List.of(
+                Command.of("encrypt", "Encrypt a text", CryptographyPage::encryptionMenu),
+                Command.of("decrypt", "Decrypt a text", CryptographyPage::decryptionMenu),
+                Command.of("hash", "SHA-256 hash of a text", CryptographyPage::hashSHA256),
+                Command.of("password", "Random password", CryptographyPage::generatePassword));
+    }
+
+    private static final int EASY_COMPLEXITY_COLOR = 85;
+    private static final int MEDIUM_COMPLEXITY_COLOR = 214;
+    private static final int STRONG_COMPLEXITY_COLOR = 177;
+    private static final int EXTRA_COMPLEXITY_COLOR = 201;
 
     @Override
     public List<Action> actions() {
@@ -55,15 +65,6 @@ public class CryptographyPage extends Page {
         );
     }
 
-    private String[][] commands = {
-            {"Encryption", "en"},
-            {"Decryption", "de"},
-            {"Hashing", "ha"},
-            {"Generate password", "genpass"},
-            {"Clear", "cl"},
-            {"Help", "h"},
-            {"Quit", "q"}
-    };
 
     private static final String[] CRYPTO_ASCII_LOGO = {
             "╔═══════════════════════════════════════════════════════╗",
@@ -78,43 +79,15 @@ public class CryptographyPage extends Page {
             "╚═══════════════════════════════════════════════════════╝"
     };
 
-    public void displayMenu() {
+
+    @Override
+    protected void drawPage() {
         marginBorder(1, 2);
         clearTerminal();
         displayLogo(getDefaultTextAlignment(),CRYPTO_ASCII_LOGO);
         insertControlChars('n',1);
 
-        displayListOfCommands(commands);
-
-        while (true) {
-            slowMotionText(0,
-                    getSearchingLineAlignment(),
-                    false,
-                    getColor(getLayoutColor()) + getSearchingArrow(),
-                    " ");
-
-            String input = readLine().toLowerCase();
-
-            switch (input) {
-                case "encryption", "en" -> encryptionMenu();
-                case "decryption", "de" -> decryptionMenu();
-                case "hashing", "ha" -> hashSHA256();
-                case "generate password", "genpass" -> generatePassword();
-                case "clear", "cl" -> clearTerminal();
-                case "help", "h" -> displayListOfCommands(commands);
-                case "quit", "q", "exit", "e" -> {
-                    exitPageFormatting();
-                    clearAndRestartApp();
-                    return;
-                }
-                default -> out.print("");
-            }
-        }
-    }
-
-    @Override
-    protected void displayListOfCommands(String[][] commands) {
-        super.displayListOfCommands(commands);
+        displayListOfCommands();
     }
 
     private static void encryptionMenu() {
@@ -533,14 +506,14 @@ public class CryptographyPage extends Page {
 
         insertControlChars('n', 1);
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Password complexity ["
-                + getColor(easyComplexityColor) + "light" + getColor(getLayoutColor()) + "|"
-                + getColor(easyComplexityColor) + "1" + getColor(getLayoutColor()) + ", "
-                + getColor(mediumComplexityColor) + "medium" + getColor(getLayoutColor()) + "|"
-                + getColor(mediumComplexityColor) + "2" + getColor(getLayoutColor()) + ", "
-                + getColor(strongComplexityColor) + "strong" + getColor(getLayoutColor()) + "|"
-                + getColor(strongComplexityColor) + "3" + getColor(getLayoutColor()) + ", "
-                + getColor(extraComplexityColor) + "extra" + getColor(getLayoutColor()) + "|"
-                + getColor(extraComplexityColor) + "4" + getColor(getLayoutColor()) + "]: ");
+                + getColor(EASY_COMPLEXITY_COLOR) + "light" + getColor(getLayoutColor()) + "|"
+                + getColor(EASY_COMPLEXITY_COLOR) + "1" + getColor(getLayoutColor()) + ", "
+                + getColor(MEDIUM_COMPLEXITY_COLOR) + "medium" + getColor(getLayoutColor()) + "|"
+                + getColor(MEDIUM_COMPLEXITY_COLOR) + "2" + getColor(getLayoutColor()) + ", "
+                + getColor(STRONG_COMPLEXITY_COLOR) + "strong" + getColor(getLayoutColor()) + "|"
+                + getColor(STRONG_COMPLEXITY_COLOR) + "3" + getColor(getLayoutColor()) + ", "
+                + getColor(EXTRA_COMPLEXITY_COLOR) + "extra" + getColor(getLayoutColor()) + "|"
+                + getColor(EXTRA_COMPLEXITY_COLOR) + "4" + getColor(getLayoutColor()) + "]: ");
 
         Optional<PasswordLevel> level = PasswordLevel.parse(readLine());
 
@@ -579,10 +552,10 @@ public class CryptographyPage extends Page {
 
     private static int levelColor(PasswordLevel level) {
         return switch (level) {
-            case LIGHT -> easyComplexityColor;
-            case MEDIUM -> mediumComplexityColor;
-            case STRONG -> strongComplexityColor;
-            case EXTRA -> extraComplexityColor;
+            case LIGHT -> EASY_COMPLEXITY_COLOR;
+            case MEDIUM -> MEDIUM_COMPLEXITY_COLOR;
+            case STRONG -> STRONG_COMPLEXITY_COLOR;
+            case EXTRA -> EXTRA_COMPLEXITY_COLOR;
         };
     }
 }

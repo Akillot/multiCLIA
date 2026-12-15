@@ -1,8 +1,10 @@
 package tools.ai;
 
 import core.Page;
+import core.app.Command;
 
 import java.util.List;
+
 
 import java.util.Random;
 
@@ -17,16 +19,16 @@ import static java.lang.System.out;
 public class AiPage extends Page {
 
     public AiPage() {
-        super("ai", "AI", List.of("a"), "Chat with ChatGPT");
+        super("ai", "AI", "Chat with ChatGPT");
     }
 
-    private String[][] commands = {
-            {"Ask", "a"},
-            {"Info", "i"},
-            {"Clear", "cl"},
-            {"Help", "h"},
-            {"Quit", "q"}
-    };
+    @Override
+    public List<Command> commands() {
+        return List.of(
+                new Command("ask", "Chat with ChatGPT", this::runChatGpt),
+                Command.of("info", "About the model and your key", AiPage::displayChatGptInfo));
+    }
+
 
     private static final String[] AI_ASCII_LOGO = {
             "╔═══════════════╗",
@@ -41,35 +43,9 @@ public class AiPage extends Page {
             "╚═══════════════╝"
     };
 
-    public void displayMenu() {
-        drawPage();
 
-        while (true) {
-            slowMotionText(getDefaultDelay(),
-                    getSearchingLineAlignment(),
-                    false,
-                    getColor(getLayoutColor()) + getSearchingArrow(),
-                    " ");
-            String input = readLine().toLowerCase();
-
-            switch (input) {
-                case "ask", "a" -> {
-                    if (runChatGpt()) drawPage();
-                }
-                case "info", "i" -> displayChatGptInfo();
-                case "clear", "cl" -> clearTerminal();
-                case "help", "h" -> displayListOfCommands(commands);
-                case "quit", "q", "exit", "e" -> {
-                    exitPageFormatting();
-                    clearAndRestartApp();
-                    return;
-                }
-                default -> out.print("");
-            }
-        }
-    }
-
-    private void drawPage() {
+    @Override
+    protected void drawPage() {
         marginBorder(1, 0);
         clearTerminal();
         insertControlChars('n', 2);
@@ -77,12 +53,7 @@ public class AiPage extends Page {
         displayLogo(getDefaultTextAlignment(), AI_ASCII_LOGO);
         insertControlChars('n', 1);
 
-        displayListOfCommands(commands);
-    }
-
-    @Override
-    protected void displayListOfCommands(String[][] commands) {
-        super.displayListOfCommands(commands);
+        displayListOfCommands();
     }
 
     private boolean runChatGpt() {
@@ -105,7 +76,7 @@ public class AiPage extends Page {
 
                 out.print(alignment(getDefaultTextAlignment())
                         + getColor(getLayoutColor()) + "Enter prompt [or "
-                        + getColor(getMainColor()) + "Enter" + getColor(getLayoutColor()) + " to quit]: ");
+                        + getColor(getMainColor()) + "Enter" + getColor(getLayoutColor()) + " to leave]: ");
 
                 String userMessage = readLine();
 

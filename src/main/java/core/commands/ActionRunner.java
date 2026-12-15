@@ -4,11 +4,13 @@ import core.app.Action;
 import core.app.App;
 import core.app.AppRegistry;
 import core.app.Args;
+import core.app.Command;
 import core.app.Param;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 public final class ActionRunner {
@@ -21,48 +23,54 @@ public final class ActionRunner {
         this.registry = registry;
     }
 
-    public boolean isActionCall(String line) {
-        String trimmed = line.trim();
-        if (ACTION_CALL.matcher(trimmed).matches()) return true;
-
-        String[] words = trimmed.split("\\s+", 2);
-        return words.length == 2 && registry.find(words[0])
-                .filter(app -> !app.actions().isEmpty())
-                .isPresent();
+    public static boolean isActionCall(String line) {
+        return ACTION_CALL.matcher(line.trim()).matches();
     }
 
     public String run(String line) throws Exception {
         List<String> parts = InputSplitter.split(line);
         String[] path = parts.get(0).split("\\.", 2);
-        boolean dotted = path.length == 2;
-        String actionName = dotted ? path[1] : parts.get(1);
-        List<String> values = parts.subList(dotted ? 1 : 2, parts.size());
 
         App app = registry.find(path[0]).orElseThrow(() ->
-                new IllegalArgumentException("Unknown app '" + path[0] + "'. Type actions to see what you can run"));
-        Action action = findAction(app, actionName);
+                new IllegalArgumentException("Unknown app '" + path[0] + "'. Type help to see what you can run"));
+        Action action = findAction(app, path[1]);
 
-        return action.run(bind(app, action, values));
+        return action.run(bind(app, action, parts.subList(1, parts.size())));
     }
 
     public static String usage(App app, Action action) {
-        StringBuilder usage = new StringBuilder(app.id()).append('.').append(action.name());
-        for (Param param : action.params()) {
-            usage.append(param.isRequired() ? " <" + param.name() + ">" : " [" + param.name() + "]");
-        }
-        return usage.toString();
+        return app.id() + "." + signature(action);
     }
 
-    public static String describe(App app, Action action) {
-        return usage(app, action) + (action.description().isBlank() ? "" : " - " + action.description());
+    public static String signature(Action action) {
+        return signature(action, false);
+    }
+
+    public static String signature(Action action, boolean allOptional) {
+        StringBuilder signature = new StringBuilder(action.name());
+        for (Param param : action.params()) {
+            boolean required = param.isRequired() && !allOptional;
+            signature.append(required ? " <" + param.name() + ">" : " [" + param.name() + "]");
+        }
+        return signature.toString();
+    }
+
+    public Optional<Command> command(String line) {
+        List<String> parts = InputSplitter.split(line);
+        if (parts.size() != 1) return Optional.empty();
+        String[] path = parts.get(0).split("\\.", 2);
+        if (path.length < 2) return Optional.empty();
+        return registry.find(path[0]).flatMap(app -> app.commands().stream()
+                .filter(command -> command.name().equalsIgnoreCase(path[1]))
+                .findFirst());
     }
 
     private static Action findAction(App app, String name) {
         return app.actions().stream()
                 .filter(action -> action.name().equalsIgnoreCase(name))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("App '" + app.id() + "' has no action '" + name
-                        + "'. Type actions to see what you can run"));
+                .orElseThrow(() -> new IllegalArgumentException("App '" + app.id() + "' has no command '" + name
+                        + "'. Type help to see what you can run"));
     }
 
     private static Args bind(App app, Action action, List<String> values) {

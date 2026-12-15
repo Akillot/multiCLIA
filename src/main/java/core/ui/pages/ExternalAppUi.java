@@ -1,7 +1,8 @@
 package core.ui.pages;
 
 import core.external.AppManifest;
-import core.external.Consent;
+import core.external.AppUi;
+import core.external.ExternalApp;
 
 import java.nio.file.Path;
 import java.util.Locale;
@@ -11,7 +12,7 @@ import static core.ui.configs.DisplayManager.readLine;
 import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.out;
 
-public final class AppConsentPrompt implements Consent {
+public final class ExternalAppUi implements AppUi {
 
     @Override
     public boolean allow(AppManifest manifest, Path appDir, boolean changed) {
@@ -27,6 +28,22 @@ public final class AppConsentPrompt implements Consent {
 
         String answer = readLine().trim().toLowerCase(Locale.ROOT);
         return answer.equals("y") || answer.equals("yes");
+    }
+
+    @Override
+    public void started(AppManifest manifest) {
+        insertControlChars('n', 1);
+        line(title(manifest));
+    }
+
+    @Override
+    public void openPage(ExternalApp app, AppManifest manifest) {
+        AppPage.open(app, () -> title(manifest));
+    }
+
+    private static String title(AppManifest manifest) {
+        return highlight(manifest.name() + " " + manifest.version())
+                + (manifest.description().isEmpty() ? "" : " - " + manifest.description());
     }
 
     private static String highlight(String text) {

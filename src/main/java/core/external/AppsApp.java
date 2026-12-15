@@ -9,16 +9,17 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
-
-import static java.lang.System.out;
 
 public final class AppsApp implements App {
 
     private final Supplier<ExternalApps> externalApps;
+    private final BiConsumer<App, Supplier<String>> openPage;
 
-    public AppsApp(Supplier<ExternalApps> externalApps) {
+    public AppsApp(Supplier<ExternalApps> externalApps, BiConsumer<App, Supplier<String>> openPage) {
         this.externalApps = externalApps;
+        this.openPage = openPage;
     }
 
     @Override public String id() { return "apps"; }
@@ -37,17 +38,13 @@ public final class AppsApp implements App {
 
     @Override
     public void run() {
-        out.println();
-        out.println(list());
-        out.println();
-        out.println("apps list | apps reload [id] | apps remove <id>");
-        out.println();
+        openPage.accept(this, this::list);
     }
 
     private String list() {
         ExternalApps apps = externalApps.get();
         if (apps.all().isEmpty()) {
-            return "No external apps yet. Put an app folder into " + apps.appsDir() + " and type apps reload";
+            return "No external apps yet. Put an app folder into " + apps.appsDir() + " and type apps.reload";
         }
 
         List<String> lines = new ArrayList<>();

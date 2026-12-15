@@ -1,5 +1,6 @@
 package core.ui.pages;
 
+import core.ui.Navigation;
 import core.AppVersion;
 
 import org.jetbrains.annotations.Contract;
@@ -78,14 +79,17 @@ public class InfoPage {
                 getLayoutColor(),
                 getDefaultTextAlignment());
 
-        choice(getColor(getMainColor()) + "Github",
+        String answer = choice(getColor(getMainColor()) + "Github",
                 openUri("https://github.com/Akillot/MultiCLIA"),
                 getMainColor(),
                 getLayoutColor(),
                 getRejectionColor());
 
-        exitPageFormatting();
-        clearAndRestartApp();
+        if (answer.equals("home")) {
+            Navigation.get().home();
+        } else {
+            Navigation.get().back();
+        }
     }
 
     private static void displayApplicationDirectory() {

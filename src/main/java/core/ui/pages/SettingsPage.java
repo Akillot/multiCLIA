@@ -2,6 +2,8 @@ package core.ui.pages;
 
 import com.sun.management.OperatingSystemMXBean;
 import core.Page;
+import core.app.Command;
+import core.ui.configs.AppearanceConfigs;
 import core.commands.CommandHandler;
 import core.external.TrustStore;
 import org.jetbrains.annotations.Contract;
@@ -27,22 +29,26 @@ import static java.lang.System.out;
 public class SettingsPage extends Page {
 
     public SettingsPage() {
-        super("settings", "Settings", List.of("s"), "System info, API keys and appearance");
+        super("settings", "Settings", "System info, API keys and appearance");
     }
 
-    private final String[][] commands = {
-            {"Memory", "m"},
-            {"CPU", "c"},
-            {"Color table", "coltab"},
-            {"Java", "j"},
-            {"API", "a"},
-            {"Trust all apps", "trust"},
-            {"Appearance info", "apri"},
-            {"Appearance", "apr"},
-            {"Clear", "cl"},
-            {"Help", "h"},
-            {"Quit", "q"}
-    };
+    @Override
+    public List<Command> commands() {
+        return List.of(
+                Command.of("memory", "Memory used by MultiCLIA", SettingsPage::displayMemoryInfo),
+                Command.of("cpu", "Processor load", SettingsPage::displayCpuLoad),
+                Command.of("colors", "Table of terminal colors", AppearanceConfigs::displayColorTable),
+                Command.of("java", "Java version and paths", SettingsPage::displayJavaInfo),
+                Command.of("api", "API keys and where to put them", () -> {
+                    insertControlChars('n', 1);
+                    displayApiSettings();
+                    insertControlChars('n', 1);
+                }),
+                Command.of("trust", "Turn asking before running new apps off or on", SettingsPage::switchTrustAll),
+                Command.of("appearance", "Current colors and layout", SettingsPage::displayDesignInfo),
+                Command.of("customize", "Change colors and layout", SettingsPage::changeDesign));
+    }
+
 
     private static final String[] SETTINGS_ASCII_LOGO = {
             "╔════════════════════════════════════════════════════════════════════╗",
@@ -73,43 +79,15 @@ public class SettingsPage extends Page {
             getColorText("⠀⠀⠀⠀⠐⠒⠀⠠⠤⠤⠤⠶⠶⠚⠛⠛⠉⠀⠀⠀",33)
     };
 
-    public void displayMenu() {
+
+    @Override
+    protected void drawPage() {
         marginBorder(1,2);
         clearTerminal();
         displayLogo(getDefaultTextAlignment(), SETTINGS_ASCII_LOGO);
         insertControlChars('n',1);
 
-        displayListOfCommands(commands);
-
-        while (true) {
-            slowMotionText(0, getSearchingLineAlignment(), false,
-                    getColor(getLayoutColor()) + getSearchingArrow(), " ");
-            String input = readLine().toLowerCase();
-
-            switch (input) {
-                case "memory", "m" -> displayMemoryInfo();
-                case "cpu", "c" -> displayCpuLoad();
-                case "color table", "coltab" -> displayColorTable();
-                case "java", "j" -> displayJavaInfo();
-                case "api", "a" -> {
-                    insertControlChars('n',1);
-                    displayApiSettings();
-                    insertControlChars('n',1);
-                }
-                case "trust all apps", "trust" -> switchTrustAll();
-                case "appearance info", "apri" -> displayDesignInfo();
-                case "appearance", "apr" -> changeDesign();
-                case "clear", "cl" -> clearTerminal();
-                case "help", "h" -> displayListOfCommands(commands);
-                case "quit", "q", "exit", "e" -> {
-                    exitPageFormatting();
-                    clearAndRestartApp();
-                    return;
-
-                }
-                default -> out.print("");
-            }
-        }
+        displayListOfCommands();
     }
 
     private static void switchTrustAll() {
@@ -231,11 +209,6 @@ public class SettingsPage extends Page {
                     out::println);
             return false;
         }
-    }
-
-    @Override
-    protected void displayListOfCommands(String[][] commands) {
-        super.displayListOfCommands(commands);
     }
 
     public static void displayMemoryInfo() {

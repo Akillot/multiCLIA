@@ -1,5 +1,7 @@
 package core.ui.pages;
 
+import core.ui.Navigation;
+
 import static core.CommandManager.*;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.clearTerminal;
@@ -51,7 +53,7 @@ public class SupportPage {
                 getDefaultTextAlignment()
         );
 
-        choice(getColor(getLayoutColor())
+        String answer = choice(getColor(getLayoutColor())
                         + "☕" + getColor(getMainColor())
                         + " Buy Me A Coffee",
                 openUri("https://buymeacoffee.com/akillot"),
@@ -60,7 +62,10 @@ public class SupportPage {
                 getRejectionColor()
         );
 
-        exitPageFormatting();
-        clearAndRestartApp();
+        if (answer.equals("home")) {
+            Navigation.get().home();
+        } else {
+            Navigation.get().back();
+        }
     }
 }

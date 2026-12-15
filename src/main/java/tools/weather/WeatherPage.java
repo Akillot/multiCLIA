@@ -1,6 +1,7 @@
 package tools.weather;
 
 import core.Page;
+import core.app.Command;
 import core.app.Action;
 import core.app.Param;
 
@@ -22,14 +23,41 @@ import static java.lang.System.out;
 public class WeatherPage extends Page {
 
     public WeatherPage() {
-        super("weather", "Weather", List.of("w"), "Weather by city or your location");
+        super("weather", "Weather", "Weather by city or your location");
+    }
+
+    @Override
+    public List<Command> commands() {
+        return List.of(
+                Command.of("local", "Weather at your location (by IP)", () -> {
+                    insertControlChars('n', 1);
+                    getWeatherByIP();
+                }),
+                Command.of("city", "Weather in a city", WeatherPage::askCityWeather));
+    }
+
+    private static void askCityWeather() {
+        insertControlChars('n', 1);
+        out.print(alignment(getDefaultTextAlignment())
+                + getColor(getLayoutColor()) + "Enter city name: ");
+
+        String city = readLine().trim();
+        if (!city.isEmpty()) {
+            getWeather(city);
+        } else {
+            message("City name cannot be empty!",
+                    getRejectionColor(),
+                    getDefaultTextAlignment(),
+                    getDefaultDelay(),
+                    out::println);
+        }
     }
 
     @Override
     public List<Action> actions() {
         return List.of(
                 new Action(
-                        "get",
+                        "city",
                         "Current weather in a city",
                         List.of(Param.required("city", "City name")),
                         args -> describe(WeatherService.fetch(args.require("city")))),
@@ -49,13 +77,6 @@ public class WeatherPage extends Page {
     }
 
     private static final Path currentDirectory = Paths.get("").toAbsolutePath();
-    private String[][] commands = {
-            {"Local weather", "lw"},
-            {"Direct weather", "dw"},
-            {"Clear", "cl"},
-            {"Help", "h"},
-            {"Quit", "q"}
-    };
 
     private static final String[] WEATHER_ASCII_LOGO = {
             "╔═══════════════════════════════════════════════════════════════╗",
@@ -70,59 +91,15 @@ public class WeatherPage extends Page {
             "╚═══════════════════════════════════════════════════════════════╝"
     };
 
-    public void displayMenu() {
+
+    @Override
+    protected void drawPage() {
         marginBorder(1, 2);
         clearTerminal();
         displayLogo(getDefaultTextAlignment(), WEATHER_ASCII_LOGO);
         insertControlChars('n', 1);
 
-        displayListOfCommands(commands);
-
-        while (true) {
-            slowMotionText(getDefaultDelay(),
-                    getSearchingLineAlignment(),
-                    false,
-                    getColor(getLayoutColor()) + getSearchingArrow(),
-                    " ");
-
-            String input = readLine().toLowerCase().trim();
-
-            switch (input) {
-                case "local weather", "lw" -> {
-                    insertControlChars('n', 1);
-                    getWeatherByIP();
-                }
-                case "direct weather", "dw" -> {
-                    insertControlChars('n', 1);
-                    out.print(alignment(getDefaultTextAlignment())
-                            + getColor(getLayoutColor()) + "Enter city name: ");
-
-                    String city = readLine().trim();
-                    if (!city.isEmpty()) {
-                        getWeather(city);
-                    } else {
-                        message("City name cannot be empty!",
-                                getRejectionColor(),
-                                getDefaultTextAlignment(),
-                                getDefaultDelay(),
-                                out::println);
-                    }
-                }
-                case "clear", "cl" -> clearTerminal();
-                case "help", "h" -> displayListOfCommands(commands);
-                case "quit", "q", "exit", "e" -> {
-                    exitPageFormatting();
-                    clearAndRestartApp();
-                    return;
-                }
-                default -> out.print("");
-            }
-        }
-    }
-
-    @Override
-    protected void displayListOfCommands(String[][] commands) {
-        super.displayListOfCommands(commands);
+        displayListOfCommands();
     }
 
     private static void getWeather(String city) {

@@ -1,7 +1,7 @@
 package core.ui.configs;
 
-import core.app.App;
 import core.ui.input.ConsoleInput;
+import core.ui.input.Suggestion;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -13,14 +13,19 @@ import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.*;
 
 public class DisplayManager {
+    private static final int ROW_LEFT_WIDTH = 32;
     private static final String CLEAR_SCROLLBACK = "\033[3J";
 
     public static String readLine() {
         return orExit(ConsoleInput.readText());
     }
 
-    public static String readCommand() {
-        return orExit(ConsoleInput.readCommand());
+    public static String readCommand(List<Suggestion> suggestions) {
+        return orExit(ConsoleInput.readCommand(suggestions));
+    }
+
+    public static String readPageCommand(List<Suggestion> suggestions) {
+        return orExit(ConsoleInput.readPageCommand(suggestions));
     }
 
     private static String orExit(Optional<String> input) {
@@ -52,24 +57,45 @@ public class DisplayManager {
         };
     }
 
-    public static void displayAppList(String title, List<App> apps) {
-        marginBorder(1,2);
-        out.println(alignment(getDefaultTextAlignment())
-                + getColor(getLayoutColor()) + title + ": \n"
-                + alignment(getDefaultTextAlignment()) + getColor(getMainColor()));
+    public static void displayRow(String left, String right) {
+        message(formatRow(left, right), getLayoutColor(), getDefaultTextAlignment(), 0, out::print);
+    }
 
-        for (App app : apps) {
-            String aliases = app.aliases().isEmpty()
-                    ? ""
-                    : " [" + getColor(getMainColor()) + String.join(", ", app.aliases())
-                            + getColor(getLayoutColor()) + "]";
-            message("·  " + app.id() + aliases,
-                    getLayoutColor(),
-                    getDefaultTextAlignment(),
-                    getDefaultDelay(),
-                    out::print);
+    public static String formatRow(String left, String right) {
+        String padded = left + " ".repeat(Math.max(0, ROW_LEFT_WIDTH - left.length()));
+        return "  " + getColor(getMainColor()) + padded + getColor(getLayoutColor()) + "  " + right;
+    }
+
+    public static void displayPrompt() {
+        slowMotionText(getDefaultDelay(),
+                getSearchingLineAlignment(),
+                false,
+                getColor(getLayoutColor()) + getSearchingArrow(),
+                " ");
+    }
+
+    public static void displayResult(String result) {
+        insertControlChars('n', 1);
+        if (result.contains("\n")) {
+            out.println(getColor(getLayoutColor()) + result + RESET);
+            insertControlChars('n', 1);
+        } else {
+            message(result, getLayoutColor(), getDefaultTextAlignment(), 0, out::println);
         }
-        marginBorder(2,1);
+    }
+
+    public static void displayError(Exception error) {
+        String text = error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName();
+        insertControlChars('n', 1);
+        message("Error: " + text, getRejectionColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
+    }
+
+    public static void displayUnknownCommand(String input) {
+        insertControlChars('n', 1);
+        message("Unknown command: " + getColor(getMainColor()) + input.trim()
+                        + getColor(getLayoutColor()) + ". Type " + getColor(getMainColor())
+                        + "help" + getColor(getLayoutColor()) + " to see commands.",
+                getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
     }
 
     public static void clearTerminal() {

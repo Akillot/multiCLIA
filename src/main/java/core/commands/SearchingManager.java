@@ -2,52 +2,58 @@ package core.commands;
 
 import core.app.App;
 import core.app.AppRegistry;
+import core.app.Command;
+import core.external.ExternalApp;
+import core.ui.Navigation;
+import core.ui.input.Suggestion;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
-import static core.ui.configs.AppearanceConfigs.*;
-import static core.ui.configs.DisplayManager.readCommand;
-import static core.ui.configs.TextConfigs.*;
-import static java.lang.System.out;
+import static core.ui.configs.DisplayManager.*;
 
 public class SearchingManager {
     private static final AppRegistry registry = CommandHandler.registry();
     private static final ActionRunner actionRunner = new ActionRunner(registry);
 
     public static void search() throws Exception {
-        slowMotionText(getDefaultDelay(),
-                getSearchingLineAlignment(),
-                false,
-                getColor(getLayoutColor()) + getSearchingArrow(),
-                " ");
+        execute(readInput());
+    }
 
-        String input = readCommand();
+    public static String readInput() {
+        displayPrompt();
+        return readCommand(suggestions(registry.all())).trim();
+    }
+
+    public static void execute(String input) throws Exception {
         if (input.isBlank()) return;
 
         Optional<App> app = registry.find(input);
         if (app.isPresent()) {
             app.get().run();
-        } else if (actionRunner.isActionCall(input)) {
-            displayResult(actionRunner.run(input));
+        } else if (ActionRunner.isActionCall(input)) {
+            Optional<Command> command = actionRunner.command(input);
+            if (command.isEmpty()) {
+                displayResult(actionRunner.run(input));
+            } else if (command.get().run()) {
+                Navigation.get().back();
+            }
         } else {
-            insertControlChars('n', 1);
-            message("Unknown command: " + getColor(getMainColor()) + input.trim()
-                            + getColor(getLayoutColor()) + ". Type " + getColor(getMainColor())
-                            + CommandHandler.HELP_COMMAND + getColor(getLayoutColor()) + " to see commands.",
-                    getLayoutColor(),
-                    getDefaultTextAlignment(),
-                    getDefaultDelay(),
-                    out::println);
+            displayUnknownCommand(input);
         }
     }
 
-    private static void displayResult(String result) {
-        insertControlChars('n', 1);
-        if (result.contains("\n")) {
-            out.println(getColor(getLayoutColor()) + result + RESET);
-            insertControlChars('n', 1);
-        } else {
-            message(result, getLayoutColor(), getDefaultTextAlignment(), 0, out::println);
+    static List<Suggestion> suggestions(List<App> apps) {
+        List<Suggestion> suggestions = new ArrayList<>();
+        for (App app : apps) {
+            suggestions.add(new Suggestion(app.id(), app.description(), false));
+            if (app instanceof ExternalApp external && !external.isRunning()) continue;
+            for (AppEntries.Entry entry : AppEntries.of(app)) {
+                suggestions.add(new Suggestion(app.id() + "." + entry.name(), entry.description(),
+                        entry.needsArguments()));
+            }
         }
+        return suggestions;
     }
 }

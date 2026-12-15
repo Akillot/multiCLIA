@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentSkipListMap;
-import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 public final class ExternalApps {
@@ -18,15 +17,13 @@ public final class ExternalApps {
     private final Path home;
     private final AppRegistry registry;
     private final TrustStore trustStore;
-    private final Consent consent;
-    private final Consumer<AppManifest> showTitle;
+    private final AppUi ui;
     private final Map<String, ExternalApp> loaded = new ConcurrentSkipListMap<>();
 
-    public ExternalApps(Path home, AppRegistry registry, Consent consent, Consumer<AppManifest> showTitle) {
+    public ExternalApps(Path home, AppRegistry registry, AppUi ui) {
         this.home = home;
         this.registry = registry;
-        this.consent = consent;
-        this.showTitle = showTitle;
+        this.ui = ui;
         this.trustStore = new TrustStore(home.resolve("trust.json"));
     }
 
@@ -105,7 +102,7 @@ public final class ExternalApps {
     private void load(Path folder) throws IOException {
         AppManifest manifest = AppManifest.load(folder);
         ExternalApp app = new ExternalApp(manifest, folder, home.resolve("data").resolve(manifest.id()),
-                trustStore, consent, showTitle);
+                trustStore, ui);
         registry.register(app);
         loaded.put(manifest.id(), app);
     }

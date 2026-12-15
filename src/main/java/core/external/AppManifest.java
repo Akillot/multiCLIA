@@ -15,18 +15,18 @@ public record AppManifest(String id,
                           String name,
                           String version,
                           String description,
-                          List<String> aliases,
                           List<String> command) {
 
     public static final String FILE_NAME = "manifest.json";
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final Pattern COMMAND_NAME = Pattern.compile("[a-z0-9][a-z0-9_-]{0,31}");
+    private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9_-]{0,31}");
 
     public AppManifest {
-        requireCommandName("id", id);
-        aliases = List.copyOf(aliases);
-        aliases.forEach(alias -> requireCommandName("alias", alias));
+        if (id == null || !ID.matcher(id).matches()) {
+            throw new IllegalArgumentException("id '" + id
+                    + "' must be 1-32 characters: lowercase latin letters, digits, '-' or '_'");
+        }
         command = List.copyOf(command);
         if (command.isEmpty() || command.get(0).isBlank()) {
             throw new IllegalArgumentException("'command' must contain the program to run, e.g. [\"python3\", \"server.py\"]");
@@ -69,7 +69,6 @@ public record AppManifest(String id,
                     text(root, "name", id),
                     text(root, "version", "0.0.0"),
                     text(root, "description", ""),
-                    textList(root, "aliases"),
                     textList(root, "command"));
         } catch (IllegalArgumentException e) {
             throw new IOException(FILE_NAME + ": " + e.getMessage(), e);
@@ -103,12 +102,5 @@ public record AppManifest(String id,
             values.add(item.asText());
         }
         return values;
-    }
-
-    private static void requireCommandName(String field, String value) {
-        if (value == null || !COMMAND_NAME.matcher(value).matches()) {
-            throw new IllegalArgumentException(field + " '" + value
-                    + "' must be 1-32 characters: lowercase latin letters, digits, '-' or '_'");
-        }
     }
 }

@@ -1,5 +1,6 @@
 package tools.generate_art;
 
+import core.ui.Navigation;
 import core.Page;
 import core.app.Action;
 import core.app.Param;
@@ -8,8 +9,6 @@ import java.util.List;
 
 
 import static core.ui.configs.DisplayManager.readLine;
-import static core.CommandManager.clearAndRestartApp;
-import static core.CommandManager.exitPageFormatting;
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.clearTerminal;
 import static core.ui.configs.DisplayManager.displayLogo;
@@ -19,13 +18,13 @@ import static java.lang.System.out;
 public class AsciiArtGenPage extends Page {
 
     public AsciiArtGenPage() {
-        super("genart", "ASCII art", List.of("art"), "Turn text into an ASCII banner");
+        super("banner", "Banner", "Turn text into an ASCII banner");
     }
 
     @Override
     public List<Action> actions() {
         return List.of(new Action(
-                "banner",
+                "draw",
                 "ASCII banner from a text",
                 List.of(Param.required("text", "Text to draw")),
                 args -> BannerGenerator.banner(args.require("text"))));
@@ -62,8 +61,7 @@ public class AsciiArtGenPage extends Page {
             String banner = BannerGenerator.banner(text);
 
             if(text.isEmpty()){
-                exitPageFormatting();
-                clearAndRestartApp();
+                Navigation.get().back();
                 return;
             }
 

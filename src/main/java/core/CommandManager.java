@@ -115,14 +115,14 @@ public class CommandManager {
         }
     }
 
-    public static void choice(String title,
+    public static String choice(String title,
                               Runnable action,
                               int mainColor,
                               int layoutColor,
                               int rejectionColor) {
 
         out.print(alignment(getDefaultTextAlignment()) + getColor(mainColor) + title + RESET + ": " + RESET);
-        String choice = readLine().toLowerCase();
+        String choice = readLine().trim().toLowerCase();
 
         switch (choice) {
             case "+", "y":
@@ -151,6 +151,9 @@ public class CommandManager {
                         out::print);
                 break;
 
+            case "home":
+                break;
+
             default:
                 message("Invalid choice", rejectionColor,
                         getDefaultTextAlignment(),
@@ -164,6 +167,7 @@ public class CommandManager {
                         out::print);
                 break;
         }
+        return choice;
     }
 
 

@@ -1,61 +1,39 @@
 package core.app;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 public class AppRegistry {
 
-    private final Map<String, App> byName = new HashMap<>();
-    private final List<App> apps = new ArrayList<>();
+    private final Map<String, App> byId = new LinkedHashMap<>();
 
     public void register(App app) {
-        List<String> names = new ArrayList<>();
-        names.add(app.id());
-        names.addAll(app.aliases());
-
-        Set<String> normalized = new LinkedHashSet<>();
-        for (String raw : names) {
-            if (raw == null || raw.isBlank()) {
-                throw new IllegalArgumentException(
-                        "App '" + app.id() + "': id and aliases must not be blank, got '" + raw + "'");
-            }
-            normalized.add(normalize(raw));
+        if (app.id() == null || app.id().isBlank()) {
+            throw new IllegalArgumentException("App id must not be blank, got '" + app.id() + "'");
         }
 
-        for (String name : normalized) {
-            App owner = byName.get(name);
-            if (owner != null) {
-                throw new IllegalStateException(
-                        "App '" + app.id() + "': name '" + name + "' is already taken by app '" + owner.id() + "'");
-            }
+        App owner = byId.putIfAbsent(normalize(app.id()), app);
+        if (owner != null) {
+            throw new IllegalStateException("Name '" + app.id() + "' is already taken by app '" + owner.id() + "'");
         }
-
-        for (String name : normalized) {
-            byName.put(name, app);
-        }
-        apps.add(app);
     }
 
     public void unregister(App app) {
-        byName.values().removeIf(registered -> registered == app);
-        apps.removeIf(registered -> registered == app);
+        byId.values().removeIf(registered -> registered == app);
     }
 
     public Optional<App> find(String input) {
         if (input == null || input.isBlank()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(byName.get(normalize(input)));
+        return Optional.ofNullable(byId.get(normalize(input)));
     }
 
     public List<App> all() {
-        return List.copyOf(apps);
+        return List.copyOf(byId.values());
     }
 
     private static String normalize(String s) {

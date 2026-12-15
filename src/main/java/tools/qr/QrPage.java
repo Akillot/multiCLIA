@@ -1,8 +1,10 @@
 package tools.qr;
 
 import core.Page;
+import core.app.Command;
 
 import java.util.List;
+
 import org.jetbrains.annotations.Nullable;
 
 import static core.ui.configs.AppearanceConfigs.*;
@@ -20,7 +22,21 @@ import java.nio.file.Paths;
 public class QrPage extends Page {
 
     public QrPage() {
-        super("genqr", "QR generator", List.of("qr"), "Generate QR codes");
+        super("qr", "QR", "Generate QR codes");
+    }
+
+    @Override
+    public List<Command> commands() {
+        return List.of(
+                Command.of("make", "Show a QR code for a text or link", this::generateQrCode),
+                Command.of("save", "Save a QR code as an image", this::saveQrCodeAsImage),
+                Command.of("size", "Change the image size", this::modifyQrCodeSize),
+                Command.of("format", "Change the image format", this::modifyQrCodeFormat),
+                Command.of("info", "Current size and format", () -> {
+                    insertControlChars('n', 1);
+                    displayCurrentSettings();
+                    insertControlChars('n', 1);
+                }));
     }
 
     public static Path SAVE_DIRECTORY = Paths.get("saved_qr_codes");
@@ -37,15 +53,16 @@ public class QrPage extends Page {
             ".eps", ".pdf", ".ico"
     };
 
-    private final String[][] commands = {
-            {"Generate QR code", "qr"},
-            {"Save QR code as image", "sq"},
-            {"Modify QR size", "ms"},
-            {"Modify image format", "mf"},
-            {"Info", "i"},
-            {"Clear", "cl"},
-            {"Help", "h"},
-            {"Quit", "q"}
+    private final String[] commands = {
+            "Generate QR code",
+            "Save QR code as image",
+            "Modify QR size",
+            "Modify image format",
+            "Info",
+            "Clear",
+            "Help",
+            "Home",
+            "Quit"
     };
 
     private static final String[] QR_ASCII_LOGO = {
@@ -61,45 +78,16 @@ public class QrPage extends Page {
             "╚═════════════════════╝"
     };
 
-    public void displayMenu() {
+
+    @Override
+    protected void drawPage() {
         marginBorder(1, 2);
         clearTerminal();
         displayLogo(getDefaultTextAlignment(), QR_ASCII_LOGO);
         insertControlChars('n',2);
 
         displayCurrentSettings();
-        displayListOfCommands(commands);
-
-        while (true) {
-            slowMotionText(getDefaultDelay(),
-                    getSearchingLineAlignment(),
-                    false,
-                    getColor(getLayoutColor()) + getSearchingArrow(),
-                    " ");
-
-            String input = readLine().trim().toLowerCase();
-
-            switch (input) {
-                case "generate qr code", "qr" -> generateQrCode();
-                case "save qr code as image", "sq" -> saveQrCodeAsImage();
-                case "modify qr size", "ms" -> modifyQrCodeSize();
-                case "modify image format", "mf" -> modifyQrCodeFormat();
-                case "info", "i" -> {
-                    insertControlChars('n',1);
-                    displayCurrentSettings();
-                    insertControlChars('n',1);
-                }
-
-                case "clear", "cl" -> clearTerminal();
-                case "help", "h" -> displayListOfCommands(commands);
-                case "quit", "q", "exit", "e" -> {
-                    exitPageFormatting();
-                    clearAndRestartApp();
-                    return;
-                }
-                default -> showInvalidCommand(input);
-            }
-        }
+        displayListOfCommands();
     }
 
     private void displayCurrentSettings() {
@@ -272,15 +260,6 @@ public class QrPage extends Page {
     }
 
     private void showHelp() {
-        displayListOfCommands(commands);
-    }
-
-    private void showInvalidCommand(String input) {
-        showError("Unknown command: '" + input + "'. Type 'help' for available commands.");
-    }
-
-    @Override
-    protected void displayListOfCommands(String[][] commands) {
-        super.displayListOfCommands(commands);
+        displayListOfCommands();
     }
 }

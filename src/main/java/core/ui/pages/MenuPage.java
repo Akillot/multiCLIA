@@ -13,6 +13,7 @@ import static core.commands.CommandHandler.HELP_COMMAND;
 import static core.commands.SearchingManager.search;
 import static core.ui.configs.ApiConfigs.checkApiKeys;
 import static core.ui.configs.AppearanceConfigs.*;
+import static core.ui.configs.DisplayManager.displayError;
 import static core.ui.configs.DisplayManager.displayLogo;
 import static core.ui.configs.TextConfigs.*;
 import static java.lang.System.getProperty;
@@ -51,15 +52,7 @@ public class MenuPage {
             try {
                 search();
             } catch (Exception ex) {
-                marginBorder(1,1);
-                String errorMessage = (ex.getMessage() != null)
-                        ? ex.getMessage()
-                        : ex.getClass().getSimpleName();
-                message("Error: " + errorMessage,
-                        getRejectionColor(),
-                        getDefaultTextAlignment(),
-                        getDefaultDelay(),
-                        out::println);
+                displayError(ex);
             }
         }
     }
@@ -88,7 +81,7 @@ public class MenuPage {
 
         insertControlChars('n',1);
         message("Enter [" + getColor(getMainColor())
-                        + HELP_COMMAND + getColor(getLayoutColor()) + "] to see basic commands | sections.",
+                        + HELP_COMMAND + getColor(getLayoutColor()) + "] to see all commands. Tab completes them.",
                 getLayoutColor(),
                 getDefaultTextAlignment(),
                 getDefaultDelay(),out::println);

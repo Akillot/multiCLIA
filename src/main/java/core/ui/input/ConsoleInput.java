@@ -14,6 +14,7 @@ import org.jline.utils.AttributedString;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.Charset;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Scanner;
@@ -21,6 +22,7 @@ import java.util.Scanner;
 public final class ConsoleInput {
 
     private static final int EXIT_BY_CTRL_C = 130;
+    private static final long POLL_MILLIS = 100;
     private static final Map<String, String[]> KEYS = Map.of(
             LineReader.BACKWARD_CHAR, new String[]{"\033[D", "\033OD", "\033[1;2D"},
             LineReader.FORWARD_CHAR, new String[]{"\033[C", "\033OC", "\033[1;2C"},
@@ -36,7 +38,9 @@ public final class ConsoleInput {
     private static Terminal terminal;
     private static CurrentLine currentLine;
     private static LineReader commandReader;
+    private static LineReader pageReader;
     private static LineReader textReader;
+    private static final LineCompletion COMPLETION = new LineCompletion();
 
     private ConsoleInput() {}
 
@@ -48,8 +52,10 @@ public final class ConsoleInput {
             return;
         }
 
-        commandReader = reader();
-        textReader = reader();
+        commandReader = reader(COMPLETION);
+        pageReader = reader(COMPLETION);
+        pageReader.setVariable(LineReader.DISABLE_HISTORY, true);
+        textReader = reader(new LineCompletion());
         textReader.setVariable(LineReader.DISABLE_HISTORY, true);
 
         Charset charset = outputCharset();
@@ -61,8 +67,36 @@ public final class ConsoleInput {
         return read(textReader);
     }
 
-    public static Optional<String> readCommand() {
+    public static Optional<String> readCommand(List<Suggestion> suggestions) {
+        COMPLETION.use(suggestions);
         return read(commandReader);
+    }
+
+    public static Optional<String> readPageCommand(List<Suggestion> suggestions) {
+        COMPLETION.use(suggestions);
+        return read(pageReader);
+    }
+
+    public static boolean waitForEnter(long millis) throws InterruptedException {
+        long end = System.currentTimeMillis() + millis;
+        long left;
+        while ((left = end - System.currentTimeMillis()) > 0) {
+            Thread.sleep(Math.min(POLL_MILLIS, left));
+            if (terminal != null && enterPressed()) return true;
+        }
+        return false;
+    }
+
+    private static boolean enterPressed() {
+        try {
+            if (System.in.available() == 0) return false;
+            while (System.in.available() > 0) {
+                System.in.read();
+            }
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     private static Optional<String> read(LineReader reader) {
@@ -97,9 +131,14 @@ public final class ConsoleInput {
         return terminalWidth <= 0 || promptColumns == 0 ? 0 : (promptColumns - 1) / terminalWidth;
     }
 
-    private static LineReader reader() {
+    private static LineReader reader(LineCompletion completion) {
         LineReader reader = LineReaderBuilder.builder()
                 .terminal(terminal)
+                .completer(completion)
+                .parser(completion)
+                .variable(LineReader.ERRORS, 0)
+                .option(LineReader.Option.CASE_INSENSITIVE, true)
+                .option(LineReader.Option.MENU_COMPLETE, true)
                 .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true)
                 .option(LineReader.Option.BRACKETED_PASTE, false)
                 .build();

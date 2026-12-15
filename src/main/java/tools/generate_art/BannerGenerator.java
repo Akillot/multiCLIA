@@ -6,6 +6,11 @@ public final class BannerGenerator {
 
     private BannerGenerator() {}
 
+    public static boolean supports(String text) {
+        return text.toUpperCase(Locale.ROOT).chars()
+                .allMatch(c -> LettersDictionary.BLOCK_LETTERS.containsKey((char) c));
+    }
+
     public static String banner(String text) {
         text = text.toUpperCase(Locale.ROOT);
         int height = LettersDictionary.BLOCK_LETTERS.get('A').length;

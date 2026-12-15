@@ -1,8 +1,10 @@
 package tools.terminal_emulation;
 
 import core.Page;
+import core.app.Command;
 
 import java.util.List;
+
 import org.jetbrains.annotations.NotNull;
 
 import java.io.BufferedReader;
@@ -22,16 +24,18 @@ import static java.lang.System.out;
 public class TerminalPage extends Page {
 
     public TerminalPage() {
-        super("terminal", "Terminal", List.of("term"), "Run shell commands");
+        super("terminal", "Terminal", "Run shell commands");
+    }
+
+    @Override
+    public List<Command> commands() {
+        return List.of(Command.of("run", "Run a shell command", () -> {
+            insertControlChars('n', 1);
+            executeCommand();
+        }));
     }
 
     public static Path currentDirectory = Paths.get("").toAbsolutePath();
-    private String[][] commands = {
-            {"Enter command", "ec"},
-            {"Clear", "cl"},
-            {"Help", "h"},
-            {"Quit", "q"}
-    };
 
     private static final String[] TERMINAL_ASCII_LOGO = {
             "╔═════════════════════════════════════════════════════════════════════╗",
@@ -46,43 +50,15 @@ public class TerminalPage extends Page {
             "╚═════════════════════════════════════════════════════════════════════╝"
     };
 
-    public void displayMenu() {
+
+    @Override
+    protected void drawPage() {
         marginBorder(1, 2);
         clearTerminal();
         displayLogo(getDefaultTextAlignment(),TERMINAL_ASCII_LOGO);
         insertControlChars('n',1);
 
-        displayListOfCommands(commands);
-
-        while (true) {
-            slowMotionText(getDefaultDelay(),
-                    getSearchingLineAlignment(),
-                    false,
-                    getColor(getLayoutColor()) + getSearchingArrow(),
-                    " ");
-
-            String input = readLine().toLowerCase();
-
-            switch (input) {
-                case "enter command", "ec" -> {
-                    insertControlChars('n', 1);
-                    executeCommand();
-                }
-                case "clear", "cl" -> clearTerminal();
-                case "help", "h" -> displayListOfCommands(commands);
-                case "quit", "q", "exit", "e" -> {
-                    exitPageFormatting();
-                    clearAndRestartApp();
-                    return;
-                }
-                default -> out.print("");
-            }
-        }
-    }
-
-    @Override
-    protected void displayListOfCommands(String[][] commands) {
-        super.displayListOfCommands(commands);
+        displayListOfCommands();
     }
 
     private static void executeCommand() {
@@ -90,10 +66,10 @@ public class TerminalPage extends Page {
             try {
                 out.print(alignment(getDefaultTextAlignment())
                         + getBackColor(33) + getColor(getLayoutColor())
-                        + "Enter command [or q to quit]:" + RESET + getColor(getLayoutColor()) + " ");
+                        + "Enter command [or quit to leave]:" + RESET + getColor(getLayoutColor()) + " ");
                 String input = readLine().trim();
 
-                if (input.equalsIgnoreCase("q")) {
+                if (input.equalsIgnoreCase("quit")) {
                     insertControlChars('n', 1);
                     return;
                 }

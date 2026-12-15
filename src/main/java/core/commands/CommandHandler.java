@@ -1,17 +1,16 @@
 package core.commands;
 
-import core.CommandManager;
-import core.app.Action;
 import core.app.App;
 import core.app.AppRegistry;
 import core.app.SimpleApp;
-import core.external.AppManifest;
 import core.external.AppsApp;
-import core.external.ExternalApp;
 import core.external.ExternalApps;
+import core.ui.Navigation;
 import core.ui.configs.DisplayManager;
-import core.ui.pages.AppConsentPrompt;
+import core.ui.pages.AppPage;
 import core.ui.pages.ExitPage;
+import core.ui.pages.ExternalAppUi;
+import core.ui.pages.HelpPage;
 import core.ui.pages.InfoPage;
 import core.ui.pages.SettingsPage;
 import core.ui.pages.SupportPage;
@@ -29,7 +28,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static core.ui.configs.AppearanceConfigs.*;
-import static core.ui.configs.TextConfigs.insertControlChars;
 import static core.ui.configs.TextConfigs.message;
 import static java.lang.System.out;
 
@@ -40,21 +38,17 @@ public final class CommandHandler {
     public static final String HELP_COMMAND = "help";
 
     public static final List<App> SYSTEM_COMMANDS = List.of(
-            new SimpleApp(HELP_COMMAND, "Help", List.of("h"), "List basic commands",
-                    () -> DisplayManager.displayAppList("List of basic commands", CommandHandler.SYSTEM_COMMANDS)),
-            new SimpleApp("tools", "Tools", List.of("t"), "List available tools",
-                    () -> DisplayManager.displayAppList("List of available tools", CommandHandler.toolsWithExternalApps())),
-            new SimpleApp("actions", "Actions", List.of("act"), "List actions you can run in one line",
-                    CommandHandler::showActions),
-            new AppsApp(CommandHandler::externalApps),
-            new SimpleApp("info", "Info", List.of("i"), "About MultiCLIA", CommandHandler::showInfo),
-            new SimpleApp("restart", "Restart", List.of("r"), "Clear the screen and redraw the menu",
-                    CommandManager::clearAndRestartApp),
+            new SimpleApp(HELP_COMMAND, "Help", "All commands, apps and actions",
+                    CommandHandler::openHelp),
             new SettingsPage(),
-            new SimpleApp("clear", "Clear", List.of("c"), "Clear the screen", DisplayManager::clearTerminal),
-            new SimpleApp("support", "Support", List.of("sp"), "Support the project",
+            new AppsApp(CommandHandler::externalApps, AppPage::open),
+            new SimpleApp("info", "Info", "About MultiCLIA", CommandHandler::showInfo),
+            new SimpleApp("support", "Support", "Support the project",
                     SupportPage::displaySupportPage),
-            new SimpleApp("quit", "Quit", List.of("q"), "Exit MultiCLIA", ExitPage::displayExitPage)
+            new SimpleApp("clear", "Clear", "Clear the screen", DisplayManager::clearTerminal),
+            new SimpleApp("home", "Home", "Go to the main menu from any page",
+                    () -> Navigation.get().home()),
+            new SimpleApp("quit", "Quit", "Leave a page, or exit MultiCLIA from the main menu", ExitPage::displayExitPage)
     );
 
     public static final List<App> TOOLS = List.of(
@@ -71,7 +65,7 @@ public final class CommandHandler {
 
     private static final AppRegistry REGISTRY = createRegistry();
     private static final ExternalApps EXTERNAL_APPS =
-            new ExternalApps(ExternalApps.defaultHome(), REGISTRY, new AppConsentPrompt(), CommandHandler::showAppTitle);
+            new ExternalApps(ExternalApps.defaultHome(), REGISTRY, new ExternalAppUi());
 
     public static AppRegistry registry() {
         return REGISTRY;
@@ -88,38 +82,8 @@ public final class CommandHandler {
         return registry;
     }
 
-    private static void showActions() {
-        marginBorder(1, 2);
-        message("List of actions, for example: " + getColor(getMainColor()) + "crypt.hash \"hello world\"",
-                getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::println);
-        for (App app : REGISTRY.all()) {
-            if (app instanceof ExternalApp external && !external.isRunning()) {
-                message("·  " + getColor(getMainColor()) + app.id() + getColor(getLayoutColor())
-                                + " - not started, type " + app.id() + " to see its actions",
-                        getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::print);
-                continue;
-            }
-            for (Action action : app.actions()) {
-                message("·  " + getColor(getMainColor()) + ActionRunner.usage(app, action)
-                                + getColor(getLayoutColor()) + " - " + action.description(),
-                        getLayoutColor(), getDefaultTextAlignment(), getDefaultDelay(), out::print);
-            }
-        }
-        marginBorder(2, 1);
-    }
-
-    private static void showAppTitle(AppManifest manifest) {
-        String description = manifest.description().isEmpty() ? "" : " - " + manifest.description();
-        insertControlChars('n', 1);
-        message(getColor(getMainColor()) + manifest.name() + " " + manifest.version()
-                        + getColor(getLayoutColor()) + description,
-                getLayoutColor(), getDefaultTextAlignment(), 0, out::print);
-    }
-
-    private static List<App> toolsWithExternalApps() {
-        List<App> tools = new ArrayList<>(TOOLS);
-        tools.addAll(EXTERNAL_APPS.all());
-        return tools;
+    private static void openHelp() {
+        HelpPage.open(SYSTEM_COMMANDS, TOOLS, () -> new ArrayList<>(EXTERNAL_APPS.all()));
     }
 
     private static void showInfo() {

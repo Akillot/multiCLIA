@@ -1,31 +1,40 @@
 package core;
 
 import core.app.App;
+import core.app.Command;
+import core.ui.Navigation;
+import core.ui.configs.DisplayManager;
+import core.ui.input.Suggestion;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
-import static core.ui.configs.AppearanceConfigs.*;
+import static core.ui.configs.DisplayManager.clearTerminal;
+import static core.ui.configs.DisplayManager.displayRow;
 import static core.ui.configs.TextConfigs.insertControlChars;
-import static core.ui.configs.TextConfigs.message;
-import static java.lang.System.out;
 
 public abstract class Page implements App {
 
+    private static final List<Suggestion> PAGE_CONTROLS = List.of(
+            new Suggestion("clear", "Clear the screen", false),
+            new Suggestion("help", "Show this page again", false),
+            new Suggestion("home", "Go to the main menu", false),
+            new Suggestion("quit", "Back to the previous page", false));
+
     private final String id;
     private final String name;
-    private final List<String> aliases;
     private final String description;
 
-    protected Page(String id, String name, List<String> aliases, String description) {
+    protected Page(String id, String name, String description) {
         this.id = id;
         this.name = name;
-        this.aliases = List.copyOf(aliases);
         this.description = description;
     }
 
     @Override public String id() { return id; }
     @Override public String name() { return name; }
-    @Override public List<String> aliases() { return aliases; }
     @Override public String description() { return description; }
 
     @Override
@@ -33,17 +42,60 @@ public abstract class Page implements App {
         displayMenu();
     }
 
-    public abstract void displayMenu();
+    public void displayMenu() {
+        drawPage();
 
-    protected void displayListOfCommands(String[][] commands) {
-        insertControlChars('n', 1);
-        for (String[] command : commands) {
-            message("·  " + command[0] + " [" + getColor(getMainColor()) + command[1] + getColor(getLayoutColor()) + "]",
-                    getLayoutColor(),
-                    getDefaultTextAlignment(),
-                    getDefaultDelay(),
-                    out::print);
+        while (true) {
+            DisplayManager.displayPrompt();
+            String input = readPageCommand();
+
+            switch (input) {
+                case "clear" -> clearTerminal();
+                case "help" -> drawPage();
+                case "home" -> {
+                    Navigation.get().home();
+                    return;
+                }
+                case "quit" -> {
+                    Navigation.get().back();
+                    return;
+                }
+                default -> {
+                    Optional<Command> command = findCommand(input);
+                    if (command.isEmpty()) {
+                        unknownCommand(input);
+                    } else if (command.get().run()) {
+                        drawPage();
+                    }
+                }
+            }
         }
+    }
+
+    protected void drawPage() {}
+
+    protected void displayListOfCommands() {
         insertControlChars('n', 1);
+        commands().forEach(command -> displayRow(command.name(), command.description()));
+        insertControlChars('n', 1);
+        PAGE_CONTROLS.forEach(control -> displayRow(control.text(), control.description()));
+        insertControlChars('n', 1);
+    }
+
+    private Optional<Command> findCommand(String input) {
+        return commands().stream()
+                .filter(command -> command.name().equalsIgnoreCase(input))
+                .findFirst();
+    }
+
+    private String readPageCommand() {
+        List<Suggestion> suggestions = new ArrayList<>();
+        commands().forEach(command -> suggestions.add(new Suggestion(command.name(), command.description(), false)));
+        suggestions.addAll(PAGE_CONTROLS);
+        return DisplayManager.readPageCommand(suggestions).trim().toLowerCase(Locale.ROOT);
+    }
+
+    protected static void unknownCommand(String input) {
+        if (!input.isEmpty()) DisplayManager.displayUnknownCommand(input);
     }
 }

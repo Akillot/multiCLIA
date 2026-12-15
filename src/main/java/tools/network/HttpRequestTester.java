@@ -28,10 +28,10 @@ public class HttpRequestTester {
             while (true) {
                 insertControlChars('n', 1);
                 out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Enter a URL [or "
-                        + getColor(getMainColor()) + "q" + getColor(getLayoutColor()) + " to quit]: ");
+                        + getColor(getMainColor()) + "quit" + getColor(getLayoutColor()) + " to leave]: ");
                 String link = readLine().trim();
 
-                if (link.equalsIgnoreCase("q")) {
+                if (link.equalsIgnoreCase("quit")) {
                     insertControlChars('n', 1);
                     return;
                 }
@@ -45,7 +45,7 @@ public class HttpRequestTester {
                         getColor(206) + "PUT" + getColor(getLayoutColor()) + "|" + getColor(206) + "3 " + getColor(getLayoutColor()) +
                         getColor(204) + "DELETE" + getColor(getLayoutColor()) + "|" + getColor(204) + "4" + getColor(getLayoutColor()) + "]: ");
 
-                if (link.equalsIgnoreCase("q")) {
+                if (link.equalsIgnoreCase("quit")) {
                     insertControlChars('n', 1);
                     return;
                 }
@@ -68,7 +68,7 @@ public class HttpRequestTester {
                     String headerInput = readLine().trim();
 
                     if (headerInput.isEmpty()) break;
-                    if (headerInput.equalsIgnoreCase("q")) return;
+                    if (headerInput.equalsIgnoreCase("quit")) return;
 
                     String[] parts = headerInput.split(":", 2);
                     if (parts.length == 2) {
