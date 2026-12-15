@@ -34,4 +34,11 @@ class TimeServiceTest {
 
         assertEquals("08-12-2026 10:30 UTC+02:00", kyivWinter.format(TimeService.ZONED_FORMAT));
     }
+
+    @Test
+    void zeroOffsetIsWrittenAsNumbersToo() {
+        ZonedDateTime london = ZonedDateTime.of(2026, 12, 8, 10, 30, 0, 0, ZoneId.of("UTC"));
+
+        assertEquals("08-12-2026 10:30 UTC+00:00", london.format(TimeService.ZONED_FORMAT));
+    }
 }
