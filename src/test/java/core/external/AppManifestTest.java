@@ -25,6 +25,30 @@ class AppManifestTest {
     }
 
     @Test
+    void windowsUsesItsOwnCommandWhenGiven() throws IOException {
+        String json = "{\"id\":\"dice\",\"command\":[\"python3\",\"server.py\"],"
+                + "\"windowsCommand\":[\"python\",\"server.py\"]}";
+
+        assertEquals(List.of("python", "server.py"), AppManifest.parse(json, true).command());
+        assertEquals(List.of("python3", "server.py"), AppManifest.parse(json, false).command());
+    }
+
+    @Test
+    void windowsFallsBackToCommand() throws IOException {
+        String json = "{\"id\":\"dice\",\"command\":[\"node\",\"server.js\"]}";
+
+        assertEquals(List.of("node", "server.js"), AppManifest.parse(json, true).command());
+    }
+
+    @Test
+    void brokenWindowsCommandIsNamed() {
+        IOException e = assertThrows(IOException.class, () -> AppManifest.parse(
+                "{\"id\":\"dice\",\"command\":[\"x\"],\"windowsCommand\":\"py\"}", true));
+
+        assertTrue(e.getMessage().contains("'windowsCommand'"), e.getMessage());
+    }
+
+    @Test
     void onlyIdAndCommandAreRequired() throws IOException {
         AppManifest manifest = AppManifest.parse("{\"id\":\"dice\",\"command\":[\"./run\"]}");
 
