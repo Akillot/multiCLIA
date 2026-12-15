@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter;
 public final class TimeService {
 
     public static final DateTimeFormatter LOCAL_FORMAT = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
-    public static final DateTimeFormatter ZONED_FORMAT = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm 'UTC'XXX");
+    public static final DateTimeFormatter ZONED_FORMAT = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm 'UTC'xxx");
 
     private TimeService() {}
 
