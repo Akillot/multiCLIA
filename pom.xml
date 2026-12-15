@@ -10,6 +10,8 @@
     <properties>
         <multiclia.versionName>Caro-Kann</multiclia.versionName>
         <java.version>17</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <spring.boot.version>3.1.5</spring.boot.version>
         <junit.version>5.9.2</junit.version>
         <mockito.version>5.3.1</mockito.version>
