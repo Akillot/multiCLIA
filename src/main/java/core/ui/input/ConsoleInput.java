@@ -14,6 +14,7 @@ import org.jline.utils.AttributedString;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -45,6 +46,7 @@ public final class ConsoleInput {
     private ConsoleInput() {}
 
     public static synchronized void enableLineEditing() {
+        WindowsConsole.prepare();
         if (terminal != null || System.console() == null) return;
         try {
             terminal = TerminalBuilder.builder().system(true).dumb(false).build();
@@ -152,6 +154,7 @@ public final class ConsoleInput {
     }
 
     private static Charset outputCharset() {
+        if (WindowsConsole.isUtf8()) return StandardCharsets.UTF_8;
         String name = System.getProperty("stdout.encoding", System.getProperty("sun.stdout.encoding"));
         return name == null ? Charset.defaultCharset() : Charset.forName(name);
     }
