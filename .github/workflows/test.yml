@@ -19,3 +19,9 @@ jobs:
           java-version: 17
           cache: maven
       - run: mvn -B package
+      - name: smoke run
+        shell: bash
+        run: |
+          out=$(printf 'time.now UTC\n' | MULTICLIA_HOME="$RUNNER_TEMP/multiclia" java -jar target/MultiCLIA-jar-with-dependencies.jar)
+          echo "$out" | tail -n 5
+          echo "$out" | grep -Eq '[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2} UTC'
