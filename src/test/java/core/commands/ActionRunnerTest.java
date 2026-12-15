@@ -46,13 +46,7 @@ class ActionRunnerTest {
 
     @Test
     void findsAppByAliasAndIgnoresCase() throws Exception {
-        assertEquals("pong", runner.run(" D.PING "));
-    }
-
-    @Test
-    void actionCanBeWrittenWithSpaceInsteadOfDot() throws Exception {
-        assertEquals("a b+none", runner.run("demo join \"a b\""));
-        assertEquals("pong", runner.run("d ping"));
+        assertEquals("pong", runner.run(" DEMO.PING "));
     }
 
     @Test
@@ -87,21 +81,19 @@ class ActionRunnerTest {
 
     @Test
     void recognizesActionCalls() {
-        assertTrue(runner.isActionCall("crypt.hash abc"));
-        assertTrue(runner.isActionCall("  weather.local  "));
-        assertTrue(runner.isActionCall("crypt.hash \"a.b\""));
+        assertTrue(ActionRunner.isActionCall("crypto.hash abc"));
+        assertTrue(ActionRunner.isActionCall("  weather.local  "));
+        assertTrue(ActionRunner.isActionCall("crypto.hash \"a.b\""));
 
-        assertTrue(runner.isActionCall("demo join a"));
-        assertTrue(runner.isActionCall("d nope"));
-
-        assertFalse(runner.isActionCall("help"));
-        assertFalse(runner.isActionCall("demo"));
-        assertFalse(runner.isActionCall("help me"));
-        assertFalse(runner.isActionCall("hello..."));
-        assertFalse(runner.isActionCall("hello a.b"));
-        assertFalse(runner.isActionCall("..."));
-        assertFalse(runner.isActionCall("crypt."));
-        assertFalse(runner.isActionCall(".hash"));
+        assertFalse(ActionRunner.isActionCall("demo join a"));
+        assertFalse(ActionRunner.isActionCall("help"));
+        assertFalse(ActionRunner.isActionCall("demo"));
+        assertFalse(ActionRunner.isActionCall("help me"));
+        assertFalse(ActionRunner.isActionCall("hello..."));
+        assertFalse(ActionRunner.isActionCall("hello a.b"));
+        assertFalse(ActionRunner.isActionCall("..."));
+        assertFalse(ActionRunner.isActionCall("crypto."));
+        assertFalse(ActionRunner.isActionCall(".hash"));
     }
 
     private String errorOf(String line) {
@@ -111,7 +103,6 @@ class ActionRunnerTest {
     private static class TestApp implements App {
         @Override public String id() { return "demo"; }
         @Override public String name() { return "Demo"; }
-        @Override public List<String> aliases() { return List.of("d"); }
         @Override public String description() { return "Test app"; }
         @Override public List<Action> actions() { return List.of(JOIN, PING, FAIL); }
         @Override public void run() {}

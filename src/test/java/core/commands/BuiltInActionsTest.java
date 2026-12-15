@@ -29,11 +29,11 @@ class BuiltInActionsTest {
 
         assertEquals(List.of(
                 "time.now [zone]",
-                "crypt.hash <text>",
-                "crypt.password <length> <level>",
-                "weather.get <city>",
+                "crypto.hash <text>",
+                "crypto.password <length> <level>",
+                "weather.city <city>",
                 "weather.local",
-                "genart.banner <text>",
+                "banner.draw <text>",
                 "translate.text <text> <lang>"), usages);
     }
 
@@ -43,7 +43,7 @@ class BuiltInActionsTest {
         for (App app : CommandHandler.TOOLS) {
             for (Action action : app.actions()) {
                 String fullName = app.id() + "." + action.name();
-                assertTrue(runner.isActionCall(fullName), fullName);
+                assertTrue(ActionRunner.isActionCall(fullName), fullName);
                 assertTrue(names.add(fullName.toLowerCase(Locale.ROOT)), fullName + " is declared twice");
             }
         }
@@ -65,19 +65,19 @@ class BuiltInActionsTest {
     @Test
     void hashOfQuotedText() throws Exception {
         assertEquals("b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
-                runner.run("crypt.hash \"hello world\""));
+                runner.run("crypto.hash \"hello world\""));
     }
 
     @Test
     void passwordHasRequestedLengthAndLevel() throws Exception {
-        assertTrue(runner.run("crypt.password 12 light").matches("[a-z]{12}"));
+        assertTrue(runner.run("crypto.password 12 light").matches("[a-z]{12}"));
     }
 
     @Test
     void passwordErrorsNameTheBadValue() {
-        assertTrue(errorOf("crypt.password twelve strong").contains("'twelve'"));
-        assertTrue(errorOf("crypt.password 12 huge").contains("'huge'"));
-        assertTrue(errorOf("crypt.password 81 strong").contains("81"));
+        assertTrue(errorOf("crypto.password twelve strong").contains("'twelve'"));
+        assertTrue(errorOf("crypto.password 12 huge").contains("'huge'"));
+        assertTrue(errorOf("crypto.password 81 strong").contains("81"));
     }
 
     @Test
@@ -89,7 +89,7 @@ class BuiltInActionsTest {
 
     @Test
     void bannerIsMultilineAndWithoutColors() throws Exception {
-        String banner = runner.run("genart.banner hi");
+        String banner = runner.run("banner.draw hi");
         assertTrue(banner.startsWith("╔") && banner.endsWith("╝"));
         assertFalse(banner.contains("\033"));
     }

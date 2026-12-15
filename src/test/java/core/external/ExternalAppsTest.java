@@ -30,6 +30,7 @@ class ExternalAppsTest {
     Path home;
     private final List<String> questions = new ArrayList<>();
     private final List<String> titles = new ArrayList<>();
+    private final List<String> pages = new ArrayList<>();
     private boolean answer = true;
     private AppRegistry registry;
     private ExternalApps apps;
@@ -38,11 +39,8 @@ class ExternalAppsTest {
     @BeforeEach
     void setUp() {
         registry = new AppRegistry();
-        apps = new ExternalApps(home, registry, (manifest, dir, changed) -> {
-            questions.add(manifest.id() + (changed ? " changed" : " new"));
-            return answer;
-        }, manifest -> titles.add(manifest.name()));
-        registry.register(new AppsApp(() -> apps));
+        apps = new ExternalApps(home, registry, new FakeUi());
+        registry.register(new AppsApp(() -> apps, (app, intro) -> pages.add(app.id() + ": " + intro.get())));
         runner = new ActionRunner(registry);
     }
 
@@ -66,7 +64,7 @@ class ExternalAppsTest {
         load("fake");
 
         assertEquals("{\"note\":\"a b\",\"count\":3} привет", runner.run("fake.echo 3 \"a b\""));
-        assertEquals("{\"count\":3} привет", runner.run("fake echo 3"));
+        assertEquals("{\"count\":3} привет", runner.run("FAKE.echo 3"));
     }
 
     @Test
@@ -81,8 +79,9 @@ class ExternalAppsTest {
     void toolsBecomeActionsWithRequiredParamsFirst() throws Exception {
         App app = load("fake");
 
-        assertEquals(List.of("fake.echo <count> [note] - Echo arguments", "fake.fail", "fake.die", "fake.env"),
-                app.actions().stream().map(action -> ActionRunner.describe(app, action)).toList());
+        assertEquals(List.of("fake.echo <count> [note]", "fake.fail", "fake.die", "fake.env"),
+                app.actions().stream().map(action -> ActionRunner.usage(app, action)).toList());
+        assertEquals("Echo arguments", app.actions().get(0).description());
     }
 
     @Test
@@ -121,12 +120,12 @@ class ExternalAppsTest {
         runner.run("fake.echo 2");
         assertEquals(List.of("fake new"), questions);
 
-        runner.run("apps reload fake");
+        runner.run("apps.reload fake");
         runner.run("fake.echo 3");
         assertEquals(List.of("fake new"), questions);
 
         Files.writeString(home.resolve("apps/fake/extra.py"), "print()");
-        runner.run("apps reload fake");
+        runner.run("apps.reload fake");
         runner.run("fake.echo 4");
         assertEquals(List.of("fake new", "fake changed"), questions);
     }
@@ -162,13 +161,32 @@ class ExternalAppsTest {
     }
 
     @Test
-    void openingTheAppAlwaysShowsItsTitleOnce() throws Exception {
+    void openingTheAppStartsItAndOpensItsPage() throws Exception {
         App app = load("fake");
 
         app.run();
-        assertEquals(List.of("Fake"), titles);
-        app.run();
-        assertEquals(List.of("Fake", "Fake"), titles);
+
+        assertTrue(apps.all().get(0).isRunning());
+        assertEquals(List.of("fake page"), pages);
+    }
+
+    @Test
+    void refusedAppDoesNotOpenItsPage() throws Exception {
+        answer = false;
+        App app = load("fake");
+
+        assertThrows(IllegalStateException.class, app::run);
+        assertEquals(List.of(), pages);
+    }
+
+    @Test
+    void appsPageShowsInstalledApps() throws Exception {
+        load("fake");
+
+        registry.find("apps").orElseThrow().run();
+
+        assertEquals(1, pages.size());
+        assertTrue(pages.get(0).contains("fake 1.2.3 - Test app"), pages.get(0));
     }
 
     @Test
@@ -201,7 +219,7 @@ class ExternalAppsTest {
         load("fake");
         runner.run("fake.echo 1");
 
-        runner.run("apps remove fake");
+        runner.run("apps.remove fake");
 
         assertTrue(registry.find("fake").isEmpty());
         assertFalse(Files.exists(home.resolve("apps/fake")));
@@ -229,5 +247,23 @@ class ExternalAppsTest {
         FakeMcpServer.install(home, id);
         assertEquals(List.of(), apps.reloadAll());
         return registry.find(id).orElseThrow();
+    }
+
+    private class FakeUi implements AppUi {
+        @Override
+        public boolean allow(AppManifest manifest, Path appDir, boolean changed) {
+            questions.add(manifest.id() + (changed ? " changed" : " new"));
+            return answer;
+        }
+
+        @Override
+        public void started(AppManifest manifest) {
+            titles.add(manifest.name());
+        }
+
+        @Override
+        public void openPage(ExternalApp app, AppManifest manifest) {
+            pages.add(manifest.id() + " page");
+        }
     }
 }

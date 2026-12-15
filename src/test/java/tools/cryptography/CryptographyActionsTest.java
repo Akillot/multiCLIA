@@ -39,6 +39,6 @@ class CryptographyActionsTest {
         return new CryptographyPage().actions().stream()
                 .filter(action -> action.name().equals(name))
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("crypt has no action '" + name + "'"));
+                .orElseThrow(() -> new AssertionError("crypto has no action '" + name + "'"));
     }
 }

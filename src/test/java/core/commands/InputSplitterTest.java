@@ -11,12 +11,12 @@ class InputSplitterTest {
 
     @Test
     void splitsBySpaces() {
-        assertEquals(List.of("crypt.password", "12", "strong"), InputSplitter.split("crypt.password 12 strong"));
+        assertEquals(List.of("crypto.password", "12", "strong"), InputSplitter.split("crypto.password 12 strong"));
     }
 
     @Test
     void keepsQuotedTextTogether() {
-        assertEquals(List.of("crypt.hash", "hello  world"), InputSplitter.split("crypt.hash \"hello  world\""));
+        assertEquals(List.of("crypto.hash", "hello  world"), InputSplitter.split("crypto.hash \"hello  world\""));
     }
 
     @Test
@@ -41,6 +41,6 @@ class InputSplitterTest {
 
     @Test
     void rejectsUnclosedQuote() {
-        assertThrows(IllegalArgumentException.class, () -> InputSplitter.split("crypt.hash \"hello"));
+        assertThrows(IllegalArgumentException.class, () -> InputSplitter.split("crypto.hash \"hello"));
     }
 }

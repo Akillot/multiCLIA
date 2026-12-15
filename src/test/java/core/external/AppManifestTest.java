@@ -18,9 +18,9 @@ class AppManifestTest {
     void readsAllFields() throws IOException {
         AppManifest manifest = AppManifest.parse("""
                 {"id":"dice","name":"Dice","version":"1.0.0","description":"Roll dice",
-                 "aliases":["d"],"command":["python3","server.py"]}""");
+                 "command":["python3","server.py"]}""");
 
-        assertEquals(new AppManifest("dice", "Dice", "1.0.0", "Roll dice", List.of("d"),
+        assertEquals(new AppManifest("dice", "Dice", "1.0.0", "Roll dice",
                 List.of("python3", "server.py")), manifest);
     }
 
@@ -28,7 +28,7 @@ class AppManifestTest {
     void onlyIdAndCommandAreRequired() throws IOException {
         AppManifest manifest = AppManifest.parse("{\"id\":\"dice\",\"command\":[\"./run\"]}");
 
-        assertEquals(new AppManifest("dice", "dice", "0.0.0", "", List.of(), List.of("./run")), manifest);
+        assertEquals(new AppManifest("dice", "dice", "0.0.0", "", List.of("./run")), manifest);
     }
 
     @Test
@@ -36,7 +36,6 @@ class AppManifestTest {
         assertTrue(errorOf("{\"command\":[\"x\"]}").contains("'id'"));
         assertTrue(errorOf("{\"id\":\"dice\"}").contains("'command'"));
         assertTrue(errorOf("{\"id\":\"dice\",\"command\":\"python3\"}").contains("'command'"));
-        assertTrue(errorOf("{\"id\":\"dice\",\"command\":[\"x\"],\"aliases\":[\"a b\"]}").contains("'a b'"));
         assertTrue(errorOf("{oops").contains("not valid JSON"));
         assertTrue(errorOf("[]").contains("JSON object"));
     }
