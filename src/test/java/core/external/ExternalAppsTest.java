@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -104,13 +105,28 @@ class ExternalAppsTest {
     void appDoesNotSeeOtherEnvironmentVariables() throws Exception {
         load("fake");
 
-        Set<String> allowed = Set.of("PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "TMPDIR", "LANG", "LC_ALL",
-                "LC_CTYPE", "MULTICLIA_DATA_DIR", "PYTHONDONTWRITEBYTECODE", "__CF_USER_TEXT_ENCODING");
+        Set<String> addedByOurs = Set.of("MULTICLIA_DATA_DIR", "PYTHONDONTWRITEBYTECODE");
+        Set<String> addedBySystem = Set.of("__CF_USER_TEXT_ENCODING", "SYSTEMROOT");
         List<String> seen = Arrays.asList(runner.run("fake.env").split(","));
 
         assertTrue(seen.contains("MULTICLIA_DATA_DIR"));
-        assertTrue(allowed.containsAll(seen), seen.toString());
+        for (String name : seen) {
+            String upper = name.toUpperCase(Locale.ROOT);
+            boolean expected = ExternalApp.isPassed(name) || addedByOurs.contains(name)
+                    || addedBySystem.contains(upper) || upper.startsWith("JAVA_MAIN_CLASS_");
+            assertTrue(expected, name + " leaked to the app: " + seen);
+        }
         assertTrue(Files.isDirectory(home.resolve("data").resolve("fake")));
+    }
+
+    @Test
+    void environmentNamesAreMatchedIgnoringCase() {
+        assertTrue(ExternalApp.isPassed("Path"));
+        assertTrue(ExternalApp.isPassed("PATH"));
+        assertTrue(ExternalApp.isPassed("SystemRoot"));
+        assertTrue(ExternalApp.isPassed("TEMP"));
+        assertFalse(ExternalApp.isPassed("OPENAI_API_KEY"));
+        assertFalse(ExternalApp.isPassed("AWS_SECRET_ACCESS_KEY"));
     }
 
     @Test

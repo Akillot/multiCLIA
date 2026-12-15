@@ -17,7 +17,7 @@ class MainLogoTest {
     void fullWidthLooksExactlyLikeTheOldLogo() throws IOException {
         try (InputStream in = MainLogoTest.class.getResourceAsStream("/logo/main-106.txt")) {
             assertNotNull(in);
-            List<String> expected = List.of(new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n"));
+            List<String> expected = List.of(new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R"));
 
             assertEquals(expected, MainLogo.lines(106, "4.0.0"));
         }
