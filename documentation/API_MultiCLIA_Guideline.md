@@ -89,7 +89,7 @@ Save and exit (CTRL + X, then Y, then Enter).
 ### Step 4: Run MultiCLIA Weather Command
 Start MultiCLIA and enter:
 ```sh
-/w
+weather
 ```
 Enter the city name when prompted. If configured correctly, you will see the weather details.
 
@@ -120,7 +120,7 @@ Save and exit (CTRL + X, then Y, then Enter).
 ### Step 4: Run MultiCLIA Translation Command
 Start MultiCLIA and enter:
 ```sh
-tran
+translate
 ```
 
 Enter the text to translate and the target language (e.g., EN for English, DE for German).

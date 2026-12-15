@@ -62,18 +62,28 @@ multiclia
 
 > **Note:** Homebrew formula may have issues on some setups. Contributions welcome.
 
-## Actions
+## Commands
 
-Run a tool in one line, without opening its page. Type `actions` to see all of them.
+| You type | What happens |
+|----------|-------------|
+| a name: `crypto`, `dice` | its page opens |
+| a name with a dot: `crypto.hash abc` | the answer is printed in the menu |
+| `help` | all commands, apps and actions on one page |
+
+Pages remember where you came from: `quit` returns to the previous page, `home` goes straight to the main menu.
+
+Every command has one full name. Press `Tab` to complete it: `crypto.h` → `crypto.hash`. If several commands match, choose one with `↑` `↓` and press `Enter` to put it on the line.
+
+Actions run a tool in one line, without opening its page:
 
 ```
-crypt.hash "hello world"
-crypt.password 12 strong
+crypto.hash "hello world"
+crypto.password 12 strong
 time.now Asia/Tokyo
-weather.get Kyiv
+weather.city Kyiv
 ```
 
-Put text with spaces in quotes. `crypt hash abc` works the same as `crypt.hash abc`.
+Put text with spaces in quotes.
 
 Use `←` `→` to edit a line and `↑` `↓` in the main menu to repeat earlier commands. The history lives only until you quit.
 
@@ -91,15 +101,16 @@ cp -R examples/apps/dice ~/.multiclia/apps/
 Then in MultiCLIA:
 
 ```
-apps reload
+apps.reload
 dice.roll 6 3
 ```
 
 | Command | What it does |
 |---------|-------------|
-| `apps list` | Show installed apps |
-| `apps reload [id]` | Reload one app or all of them after an edit |
-| `apps remove <id>` | Move the app folder to `~/.multiclia/trash` |
+| `apps` | Open the page for managing apps |
+| `apps.list` | Show installed apps |
+| `apps.reload [id]` | Reload one app or all of them after an edit |
+| `apps.remove <id>` | Move the app folder to `~/.multiclia/trash` |
 
 `manifest.json`:
 
@@ -109,14 +120,13 @@ dice.roll 6 3
   "name": "Dice",
   "version": "1.0.0",
   "description": "Roll dice and flip a coin",
-  "aliases": [],
   "command": ["python3", "server.py"]
 }
 ```
 
 `id` must match the folder name. Only `id` and `command` are required. Store the app's data in the folder from the `MULTICLIA_DATA_DIR` environment variable, not next to its code.
 
-> **Security:** an external app is not sandboxed. It runs with your permissions and can read and change your files. MultiCLIA asks before the first run and again when the app's files change. `settings → trust` turns the question off for all apps.
+> **Security:** an external app is not sandboxed. It runs with your permissions and can read and change your files. MultiCLIA asks before the first run and again when the app's files change. `settings → trust all apps` turns the question off for all apps.
 
 ## Project Structure
 
