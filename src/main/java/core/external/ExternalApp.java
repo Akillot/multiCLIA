@@ -26,7 +26,8 @@ public final class ExternalApp implements App, AutoCloseable {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Duration TIMEOUT = Duration.ofSeconds(60);
     private static final Set<String> PASSED_ENVIRONMENT = Set.of(
-            "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE");
+            "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE",
+            "USERPROFILE", "USERNAME", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "PATHEXT", "SYSTEMROOT", "COMSPEC");
 
     private final AppManifest manifest;
     private final Path appDir;
@@ -110,6 +111,10 @@ public final class ExternalApp implements App, AutoCloseable {
         trustStore.trust(id(), fingerprint);
     }
 
+    static boolean isPassed(String variable) {
+        return PASSED_ENVIRONMENT.contains(variable.toUpperCase(Locale.ROOT));
+    }
+
     private ProcessBuilder processBuilder() {
         List<String> command = new ArrayList<>(manifest.command());
         if (command.get(0).startsWith("./")) {
@@ -118,7 +123,7 @@ public final class ExternalApp implements App, AutoCloseable {
 
         ProcessBuilder builder = new ProcessBuilder(command).directory(appDir.toFile());
         Map<String, String> environment = builder.environment();
-        environment.keySet().retainAll(PASSED_ENVIRONMENT);
+        environment.keySet().removeIf(name -> !isPassed(name));
         environment.put("MULTICLIA_DATA_DIR", dataDir.toString());
         environment.put("PYTHONDONTWRITEBYTECODE", "1");
         return builder;
