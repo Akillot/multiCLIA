@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.io.File;
 import java.util.List;
 import java.util.Optional;
 
@@ -264,7 +265,16 @@ public class SettingsPage extends Page {
                 getDefaultDelay(),
                 out::println);
 
-        executeTerminalCommand("df -h");
+        for (File root : File.listRoots()) {
+            if (root.getTotalSpace() == 0) continue;
+            message(root + "  " + getColor(getMainColor()) + formatMemory(root.getUsableSpace())
+                            + getColor(getLayoutColor()) + " free of " + formatMemory(root.getTotalSpace()),
+                    getLayoutColor(),
+                    getDefaultTextAlignment(),
+                    getDefaultDelay(),
+                    out::print);
+        }
+        insertControlChars('n', 1);
     }
 
     @Contract(pure = true)

@@ -6,6 +6,8 @@ import org.json.JSONObject;
 
 import java.awt.*;
 import java.awt.datatransfer.*;
+import java.util.List;
+import java.util.function.Function;
 import java.io.*;
 import java.net.*;
 import java.net.URI;
@@ -212,9 +214,9 @@ public class CommandManager {
         };
     }
 
-    public static void executeTerminalCommand(String command) {
+    public static void executeTerminalCommand(List<String> command) {
         try {
-            Process process = Runtime.getRuntime().exec(command);
+            Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
             BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
             String line;
 
@@ -261,7 +263,7 @@ public class CommandManager {
         }
     }
 
-    public static void processCommandWithHostInput(String command) {
+    public static void processCommandWithHostInput(Function<String, List<String>> command) {
         try {
             insertControlChars('n', 1);
 
@@ -287,10 +289,7 @@ public class CommandManager {
                 return;
             }
 
-            command = command + " ";
-            command += host;
-
-            executeTerminalCommand(command);
+            executeTerminalCommand(command.apply(host));
         } catch (Exception e) {
             message("Execution error: " + e.getMessage(),
                     getLayoutColor(),

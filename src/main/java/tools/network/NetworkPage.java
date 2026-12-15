@@ -1,6 +1,7 @@
 package tools.network;
 
 import core.Page;
+import core.Platform;
 import core.app.Command;
 
 import java.util.List;
@@ -284,9 +285,9 @@ public class NetworkPage extends Page {
         return commonPorts;
     }
 
-    private static void pingHost() {processCommandWithHostInput("ping -c 4");}
-    private static void traceRout(){processCommandWithHostInput("traceroute");}
-    private static void nsLookUp(){processCommandWithHostInput("nslookup");}
+    private static void pingHost() {processCommandWithHostInput(Platform::ping);}
+    private static void traceRout(){processCommandWithHostInput(Platform::traceRoute);}
+    private static void nsLookUp(){processCommandWithHostInput(host -> List.of("nslookup", host));}
 
     private static void netStat() {
         try {
@@ -309,7 +310,7 @@ public class NetworkPage extends Page {
                 insertControlChars('n', 1);
 
                 if (choice.equals("y") || choice.equals("+")) {
-                    executeTerminalCommand("netstat -an");
+                    executeTerminalCommand(List.of("netstat", "-an"));
                     return;
                 }
 

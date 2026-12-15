@@ -1,6 +1,7 @@
 package tools.terminal_emulation;
 
 import core.Page;
+import core.Platform;
 import core.app.Command;
 
 import java.util.List;
@@ -112,7 +113,7 @@ public class TerminalPage extends Page {
                 return;
             }
 
-            ProcessBuilder processBuilder = new ProcessBuilder(commands);
+            ProcessBuilder processBuilder = new ProcessBuilder(Platform.shell(List.of(commands)));
             processBuilder.directory(currentDirectory.toFile());
             processBuilder.redirectErrorStream(true);
 
@@ -180,7 +181,7 @@ public class TerminalPage extends Page {
     }
 
     private static void executeViewingCommand(String[] commands) throws IOException, InterruptedException {
-        ProcessBuilder processBuilder = new ProcessBuilder(commands);
+        ProcessBuilder processBuilder = new ProcessBuilder(Platform.shell(List.of(commands)));
         processBuilder.directory(currentDirectory.toFile());
         processBuilder.redirectErrorStream(true);
 
