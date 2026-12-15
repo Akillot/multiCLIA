@@ -18,7 +18,6 @@ public class WeatherService {
 
     static final String API_KEY_NAME = "OPEN_WEATHER_API_KEY";
     private static final String BASE_URL = "https://api.openweathermap.org/data/2.5/weather?q=%s&units=metric&appid=%s";
-    private static final String GEO_IP_URL = "http://ip-api.com/json";
     private static final OkHttpClient client = new OkHttpClient();
     private static final ObjectMapper mapper = new ObjectMapper();
 
@@ -33,10 +32,6 @@ public class WeatherService {
         return parseWeather(city, get(url, code -> weatherError(code, city)));
     }
 
-    public static Location locate() throws IOException {
-        return parseLocation(get(GEO_IP_URL, code -> "Unable to determine location. HTTP Code: " + code));
-    }
-
     static WeatherData parseWeather(String city, String json) throws IOException {
         JsonNode root = mapper.readTree(json);
         return new WeatherData(
@@ -46,11 +41,6 @@ public class WeatherService {
                 required(root, "wind").get("speed").asDouble(),
                 required(root, "main").get("humidity").asInt(),
                 required(root, "main").get("pressure").asDouble());
-    }
-
-    static Location parseLocation(String json) throws IOException {
-        JsonNode root = mapper.readTree(json);
-        return new Location(required(root, "city").asText(), required(root, "country").asText());
     }
 
     static String weatherError(int code, String city) {

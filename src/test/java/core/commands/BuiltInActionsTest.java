@@ -32,7 +32,6 @@ class BuiltInActionsTest {
                 "crypto.hash <text>",
                 "crypto.password <length> <level>",
                 "weather.city <city>",
-                "weather.local",
                 "banner.draw <text>",
                 "translate.text <text> <lang>"), usages);
     }

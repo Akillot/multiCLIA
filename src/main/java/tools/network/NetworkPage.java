@@ -32,7 +32,7 @@ public class NetworkPage extends Page {
     @Override
     public List<Command> commands() {
         return List.of(
-                Command.of("ip", "Your local and public IP address", NetworkPage::displayUserIp),
+                Command.of("ip", "Your local and public IP address and its location", NetworkPage::displayUserIp),
                 Command.of("ports", "Scan open ports of a host", NetworkPage::scanPorts),
                 Command.of("ping", "Ping a host", NetworkPage::pingHost),
                 Command.of("trace", "Trace the route to a host", NetworkPage::traceRout),
@@ -84,6 +84,7 @@ public class NetworkPage extends Page {
                     "ip",
                     null);
 
+            displayIpLocation();
             insertControlChars('n',1);
         } catch (UnknownHostException e) {
             message("IP is undefined",
@@ -93,6 +94,23 @@ public class NetworkPage extends Page {
                     out::print);
 
             message("Status: " + getColor(getRejectionColor()) + "x",
+                    getLayoutColor(),
+                    getDefaultTextAlignment(),
+                    getDefaultDelay(),
+                    out::print);
+        }
+    }
+
+    private static void displayIpLocation() {
+        try {
+            message("IP location: " + getColor(getMainColor()) + IpLocation.lookup().describe()
+                            + getColor(getLayoutColor()) + " (where your internet provider is, not always where you are)",
+                    getLayoutColor(),
+                    getDefaultTextAlignment(),
+                    getDefaultDelay(),
+                    out::print);
+        } catch (IOException e) {
+            message("IP location: " + getColor(getRejectionColor()) + e.getMessage(),
                     getLayoutColor(),
                     getDefaultTextAlignment(),
                     getDefaultDelay(),

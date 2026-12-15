@@ -33,18 +33,6 @@ class WeatherServiceTest {
     }
 
     @Test
-    void parsesGeoIpResponse() throws IOException {
-        Location location = WeatherService.parseLocation("{\"status\":\"success\",\"country\":\"Ukraine\",\"city\":\"Kyiv\"}");
-
-        assertEquals(new Location("Kyiv", "Ukraine"), location);
-    }
-
-    @Test
-    void invalidJsonIsAnIoError() {
-        assertThrows(IOException.class, () -> WeatherService.parseLocation("not json"));
-    }
-
-    @Test
     void httpErrorsExplainWhatToDo() {
         assertTrue(WeatherService.weatherError(401, "Kyiv").contains("OPEN_WEATHER_API_KEY"));
         assertTrue(WeatherService.weatherError(401, "Kyiv").contains("settings"));

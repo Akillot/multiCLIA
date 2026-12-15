@@ -23,16 +23,12 @@ import static java.lang.System.out;
 public class WeatherPage extends Page {
 
     public WeatherPage() {
-        super("weather", "Weather", "Weather by city or your location");
+        super("weather", "Weather", "Weather in any city");
     }
 
     @Override
     public List<Command> commands() {
         return List.of(
-                Command.of("local", "Weather at your location (by IP)", () -> {
-                    insertControlChars('n', 1);
-                    getWeatherByIP();
-                }),
                 Command.of("city", "Weather in a city", WeatherPage::askCityWeather));
     }
 
@@ -60,12 +56,7 @@ public class WeatherPage extends Page {
                         "city",
                         "Current weather in a city",
                         List.of(Param.required("city", "City name")),
-                        args -> describe(WeatherService.fetch(args.require("city")))),
-                new Action(
-                        "local",
-                        "Current weather at your location (by IP)",
-                        List.of(),
-                        args -> describe(WeatherService.fetch(WeatherService.locate().city()))));
+                        args -> describe(WeatherService.fetch(args.require("city")))));
     }
 
     static String describe(WeatherData weather) {
@@ -111,24 +102,6 @@ public class WeatherPage extends Page {
             insertControlChars('n', 1);
             printError("Error fetching weather data: " + e.getMessage());
         }
-    }
-
-    private static void getWeatherByIP() {
-        Location location;
-        try {
-            location = WeatherService.locate();
-        } catch (IOException e) {
-            printError("Error fetching location data: " + e.getMessage());
-            return;
-        }
-
-        message("📍 Your location: " + location.city() + ", " + location.country(),
-                getLayoutColor(),
-                getDefaultTextAlignment(),
-                getDefaultDelay(),
-                out::print);
-
-        getWeather(location.city());
     }
 
     private static void printWeather(WeatherData weather) {
