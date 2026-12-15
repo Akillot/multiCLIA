@@ -23,25 +23,6 @@ public class MenuPage {
 
     @Getter
     private static String dateAndTimeOfProgramLaunching;
-    private final static String[] MAIN_LOGO_ASCII = {
-            "┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓",
-            "┃                                                                                                        ┃",
-            "┃                                                                                                        ┃",
-            "┃                                                                                                        ┃",
-            "┃                    ███╗   ███╗██╗   ██╗██╗  ████████╗██╗ ██████╗██╗     ██╗ █████╗                     ┃",
-            "┃                    ████╗ ████║██║   ██║██║  ╚══██╔══╝██║██╔════╝██║     ██║██╔══██╗                    ┃",
-            "┃                    ██╔████╔██║██║   ██║██║     ██║   ██║██║     ██║     ██║███████║                    ┃",
-            "┃                    ██║╚██╔╝██║██║   ██║██║     ██║   ██║██║     ██║     ██║██╔══██║                    ┃",
-            "┃                    ██║ ╚═╝ ██║██║   ██║██║     ██║   ██║██║     ██║     ██║██║  ██║                    ┃",
-            "┃                    ██║     ██║╚██████╔╝███████╗██║   ██║╚██████╗███████╗██║██║  ██║                    ┃",
-            "┃                    ╚═╝     ╚═╝ ╚═════╝ ╚══════╝╚═╝   ╚═╝ ╚═════╝╚══════╝╚═╝╚═╝  ╚═╝   " + String.format("%-17s", "v." + AppVersion.number()) + "┃",
-            "┃                                                                                                        ┃",
-            "┃                                    Terminal Tool App | Open-source.                                    ┃",
-            "┃                                                                                                        ┃",
-            "┃                                                                                                        ┃",
-            "┃                                                                                                        ┃",
-            "┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛"
-    };
 
     public static void displayMenu() {
         loadConfig();
@@ -66,7 +47,8 @@ public class MenuPage {
 
     public static void displayHeader() {
         insertControlChars('n',1);
-        displayLogo(getDefaultTextAlignment() + 4, MAIN_LOGO_ASCII);
+        displayLogo(getDefaultTextAlignment() + 4,
+                MainLogo.lines(contentWidth(), AppVersion.number()).toArray(String[]::new));
         insertControlChars('n',1);
 
         message("Hi, "

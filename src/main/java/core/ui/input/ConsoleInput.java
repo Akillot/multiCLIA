@@ -63,6 +63,10 @@ public final class ConsoleInput {
         System.setOut(new PrintStream(currentLine, true, charset));
     }
 
+    public static int terminalWidth() {
+        return terminal == null ? 0 : terminal.getWidth();
+    }
+
     public static Optional<String> readText() {
         return read(textReader);
     }

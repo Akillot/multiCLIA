@@ -1,5 +1,7 @@
 package core.ui.configs;
 
+import core.ui.input.ConsoleInput;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
@@ -138,9 +140,19 @@ public class AppearanceConfigs {
         return getBackColor(colorCode);
     }
 
+    public static final int MAX_CONTENT_WIDTH = 106;
+
+    public static int contentWidth() {
+        return contentWidth(ConsoleInput.terminalWidth());
+    }
+
+    static int contentWidth(int terminalWidth) {
+        if (terminalWidth <= 0) return MAX_CONTENT_WIDTH;
+        return Math.max(1, Math.min(MAX_CONTENT_WIDTH, terminalWidth - 2));
+    }
+
     public static void border() {
-        message("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" +
-                "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+        message("━".repeat(contentWidth()),
                 getLayoutColor(),
                 DEFAULT_BORDER_WIDTH,
                 0,
