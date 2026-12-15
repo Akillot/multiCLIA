@@ -13,14 +13,14 @@
   <img src="https://img.shields.io/github/stars/Akillot/MultiCLIA?style=flat-square" alt="Stars">
   <img src="https://img.shields.io/github/commit-activity/t/Akillot/MultiCLIA?style=flat-square" alt="Commits">
   <img src="https://img.shields.io/badge/java-17+-orange?style=flat-square" alt="Java 17+">
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey?style=flat-square" alt="Platform">
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-lightgrey?style=flat-square" alt="Platform">
 </p>
 
 ---
 
 ## What is MultiCLIA?
 
-MultiCLIA is a command-line application for macOS and Linux that bundles everyday developer tools into a single interactive interface. Instead of switching between browser tabs, scripts, and CLI utilities — you get one terminal app with a navigable menu system.
+MultiCLIA is a command-line application for macOS, Linux and Windows that bundles everyday developer tools into a single interactive interface. Instead of switching between browser tabs, scripts, and CLI utilities — you get one terminal app with a navigable menu system.
 
 ---
 
@@ -43,7 +43,7 @@ MultiCLIA is a command-line application for macOS and Linux that bundles everyda
 ### Requirements
 
 - **Java 17** or higher
-- macOS or Linux
+- macOS, Linux or Windows 10/11 (Windows support is new: please report what looks wrong)
 
 ### Install from source
 
@@ -52,6 +52,8 @@ git clone https://github.com/Akillot/MultiCLIA.git
 cd MultiCLIA
 ./start.sh
 ```
+
+On Windows run `start.cmd` instead of `./start.sh`. Use Windows Terminal for the best look: the old `cmd.exe` window may not have a font with all the frame characters.
 
 ### Install via Homebrew (macOS)
 
@@ -120,13 +122,14 @@ dice.roll 6 3
   "name": "Dice",
   "version": "1.0.0",
   "description": "Roll dice and flip a coin",
-  "command": ["python3", "server.py"]
+  "command": ["python3", "server.py"],
+  "windowsCommand": ["python", "server.py"]
 }
 ```
 
-`id` must match the folder name. Only `id` and `command` are required. Store the app's data in the folder from the `MULTICLIA_DATA_DIR` environment variable, not next to its code.
+`id` must match the folder name. Only `id` and `command` are required. `windowsCommand` is used on Windows when it is given, otherwise `command` is used everywhere. Store the app's data in the folder from the `MULTICLIA_DATA_DIR` environment variable, not next to its code.
 
-> **Security:** an external app is not sandboxed. It runs with your permissions and can read and change your files. MultiCLIA asks before the first run and again when the app's files change. `settings → trust all apps` turns the question off for all apps.
+> **Security:** an external app is not sandboxed. It runs with your permissions and can read and change your files. MultiCLIA asks before the first run and again when the app's files change. `settings.trust` turns the question off for all apps.
 
 ## Project Structure
 
