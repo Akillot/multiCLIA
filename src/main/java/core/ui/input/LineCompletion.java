@@ -25,9 +25,10 @@ final class LineCompletion implements Completer, Parser {
     @Override
     public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
         int width = reader.getTerminal().getWidth();
-        for (Suggestion suggestion : suggestions) {
+        for (int i = 0; i < suggestions.size(); i++) {
+            Suggestion suggestion = suggestions.get(i);
             candidates.add(new Candidate(suggestion.text(), row(suggestion, width), null, null, null, null,
-                    suggestion.takesArguments()));
+                    suggestion.takesArguments(), i));
         }
     }
 

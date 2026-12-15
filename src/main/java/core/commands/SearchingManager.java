@@ -44,6 +44,10 @@ public class SearchingManager {
         }
     }
 
+    public static List<Suggestion> menuSuggestions() {
+        return suggestions(registry.all());
+    }
+
     static List<Suggestion> suggestions(List<App> apps) {
         List<Suggestion> suggestions = new ArrayList<>();
         for (App app : apps) {
