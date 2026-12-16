@@ -29,6 +29,8 @@ public final class ChatEndpoint implements ChatModel {
 
     static final int CONTEXT_TOKENS = 16_384;
     static final int MAX_JSON_TOKENS = 2_048;
+    static final String KEEP_ALIVE = "30m";
+    static final java.time.Duration WARM_UP_TIMEOUT = java.time.Duration.ofSeconds(120);
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final HttpClient CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
@@ -98,6 +100,27 @@ public final class ChatEndpoint implements ChatModel {
         return answerOf(protocol(), model, response.statusCode(), response.body());
     }
 
+    public void warmUp(List<Message> messages) throws IOException {
+        if (protocol() != Protocol.OLLAMA) return;
+        ObjectNode body;
+        try {
+            body = (ObjectNode) MAPPER.readTree(requestBody(protocol(), model, messages, null, false));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+        ((ObjectNode) body.path("options")).put("num_predict", 1);
+        HttpRequest request = HttpRequest.newBuilder(url())
+                .timeout(WARM_UP_TIMEOUT)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
+                .build();
+        try {
+            CLIENT.send(request, HttpResponse.BodyHandlers.discarding());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private URI url() {
         String base = endpoint.toString().replaceAll("/+$", "");
         return URI.create(base + (protocol() == Protocol.OLLAMA ? "/api/chat" : "/chat/completions"));
@@ -117,6 +140,7 @@ public final class ChatEndpoint implements ChatModel {
             list.addObject().put("role", message.role()).put("content", message.content());
         }
         if (protocol == Protocol.OLLAMA) {
+            body.put("keep_alive", KEEP_ALIVE);
             ObjectNode options = body.putObject("options");
             options.put("num_ctx", CONTEXT_TOKENS);
             if (schema != null) options.put("num_predict", MAX_JSON_TOKENS);

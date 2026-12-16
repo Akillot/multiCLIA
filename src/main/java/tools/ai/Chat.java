@@ -7,6 +7,7 @@ import java.util.List;
 public final class Chat {
 
     static final int MAX_PROMPT_LENGTH = 24_000;
+    static final int MAX_TURNS = 50;
 
     record Turn(String question, String answer) {}
 
@@ -15,11 +16,16 @@ public final class Chat {
     public String ask(ChatModel model, String question) throws IOException {
         String answer = model.reply(prompt(question));
         turns.add(new Turn(question, answer));
+        while (turns.size() > MAX_TURNS) turns.remove(0);
         return answer;
     }
 
     public void clear() {
         turns.clear();
+    }
+
+    int turnCount() {
+        return turns.size();
     }
 
     public boolean isEmpty() {
