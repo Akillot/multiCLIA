@@ -29,6 +29,7 @@ class BuiltInActionsTest {
 
         assertEquals(List.of(
                 "time.now [zone]",
+                "network.ports",
                 "crypto.hash <text>",
                 "crypto.password <length> <level>",
                 "ai.ask <prompt...>",
