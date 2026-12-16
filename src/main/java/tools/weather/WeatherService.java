@@ -2,13 +2,15 @@ package tools.weather;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 
 import java.io.IOException;
+import java.net.URI;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.function.IntFunction;
 
 import static core.ui.configs.ApiConfigs.getApiKey;
@@ -18,7 +20,9 @@ public class WeatherService {
 
     static final String API_KEY_NAME = "OPEN_WEATHER_API_KEY";
     private static final String BASE_URL = "https://api.openweathermap.org/data/2.5/weather?q=%s&units=metric&appid=%s";
-    private static final OkHttpClient client = new OkHttpClient();
+    private static final HttpClient client = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
     private static final ObjectMapper mapper = new ObjectMapper();
 
     private WeatherService() {}
@@ -54,13 +58,20 @@ public class WeatherService {
     }
 
     private static String get(String url, IntFunction<String> errorText) throws IOException {
-        Request request = new Request.Builder().url(url).build();
-        try (Response response = client.newCall(request).execute()) {
-            if (!response.isSuccessful() || response.body() == null) {
-                throw new IOException(errorText.apply(response.code()));
-            }
-            return response.body().string();
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(15))
+                .build();
+        HttpResponse<String> response;
+        try {
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Weather request was interrupted", e);
         }
+        if (response.statusCode() / 100 != 2) {
+            throw new IOException(errorText.apply(response.statusCode()));
+        }
+        return response.body();
     }
 
     private static JsonNode required(JsonNode root, String field) throws IOException {

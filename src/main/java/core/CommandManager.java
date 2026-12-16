@@ -2,7 +2,8 @@ package core;
 
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-import org.json.JSONObject;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.awt.*;
 import java.awt.datatransfer.*;
@@ -24,6 +25,8 @@ import static java.lang.System.exit;
 import static java.lang.System.out;
 
 public class CommandManager {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     public static ArrayList<String> apiKeyNames = new ArrayList<>();
 
@@ -99,8 +102,9 @@ public class CommandManager {
 
     private static void parseJsonResponse(String response, String key, String text) {
         try {
-            JSONObject jsonResponse = new JSONObject(response);
-            String value = jsonResponse.optString(key, "Key not found");
+            JsonNode node = MAPPER.readTree(response).path(key);
+            String value = node.isMissingNode() ? "Key not found"
+                    : node.isValueNode() ? node.asText() : node.toString();
             message(text + value,
                     getLayoutColor(),
                     getDefaultTextAlignment(),

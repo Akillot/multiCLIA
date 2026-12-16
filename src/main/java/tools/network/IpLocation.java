@@ -2,16 +2,20 @@ package tools.network;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 
 record IpLocation(String city, String region, String country) {
 
     private static final String URL = "http://ip-api.com/json";
-    private static final OkHttpClient CLIENT = new OkHttpClient();
+    private static final HttpClient CLIENT = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     record Found(String publicIp, IpLocation location) {}
@@ -26,13 +30,20 @@ record IpLocation(String city, String region, String country) {
     }
 
     private static String fetch() throws IOException {
-        Request request = new Request.Builder().url(URL).build();
-        try (Response response = CLIENT.newCall(request).execute()) {
-            if (!response.isSuccessful() || response.body() == null) {
-                throw new IOException("Location service answered with HTTP " + response.code());
-            }
-            return response.body().string();
+        HttpRequest request = HttpRequest.newBuilder(URI.create(URL))
+                .timeout(Duration.ofSeconds(15))
+                .build();
+        HttpResponse<String> response;
+        try {
+            response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Location lookup was interrupted", e);
         }
+        if (response.statusCode() / 100 != 2) {
+            throw new IOException("Location service answered with HTTP " + response.statusCode());
+        }
+        return response.body();
     }
 
     static String report(String localIp, Found found) {
