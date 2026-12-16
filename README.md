@@ -37,6 +37,12 @@ MultiCLIA is a command-line application for macOS, Linux and Windows that bundle
 | **Art Generator** | ASCII art generation (JFiglet) |
 | **Terminal Emulation** | Terminal simulation tools |
 | **Time** | Time and date utilities |
+| **Files** | List, find, read and save files; the largest files in a folder |
+| **Clipboard** | Copy a text to the clipboard or read it (macOS, Windows, Linux with xclip or wl-clipboard) |
+| **Notes** | Short notes kept in `~/.multiclia/notes.json` |
+| **Notify** | Desktop notifications and reminders: `notify.remind 20m stretch` |
+| **Web** | The readable text of a web page, without the HTML |
+| **Calc** | Expressions (`calc.eval (2+3)*4^2`, `15% * 80`, `sqrt(2)`) and unit conversion (`calc.convert 72 f c`) |
 
 ## Quick Start
 
@@ -83,6 +89,10 @@ crypto.hash "hello world"
 crypto.password 12 strong
 time.now Asia/Tokyo
 weather.city Kyiv
+files.largest ~/Downloads
+clipboard.paste
+calc.convert 5 km mi
+notify.remind 1h30m call back
 ```
 
 Put text with spaces in quotes.
@@ -141,7 +151,7 @@ ai.add claude claude -p --mcp-config ~/.multiclia/self-mcp.json --allowedTools m
 ai.ask which ports are open here, and what is the weather in Prague?
 ```
 
-Only built-in actions that read or look things up are served: time and calendar, network checks (`ip`, `ports`, `ping`, `trace`, `dns`, `interfaces`, `stats`, `http` GET), system info (`settings.memory`, `settings.cpu`, `settings.java`), `crypto.hash`, `crypto.password`, `qr.make`, `weather.city`, `banner.draw` and `translate.text`. Nothing that changes your computer is served: no shell (`terminal`), no files, no settings, and no `apps.*`, `ai.*` or external apps. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
+Only built-in actions that read or look things up are served: time and calendar, network checks (`ip`, `ports`, `ping`, `trace`, `dns`, `interfaces`, `stats`, `http` GET), system info (`settings.memory`, `settings.cpu`, `settings.java`), `crypto.hash`, `crypto.password`, `qr.make`, `weather.city`, `banner.draw`, `translate.text`, `notify.send`, `web.read`, `calc.eval` and `calc.convert`. Nothing that changes your computer is served (no `files.write`, `clipboard.copy`, `notes.add`, `notify.remind`, no shell, no settings), and nothing that reads your private data either: no `files.*`, `clipboard.*` or `notes.*`, no `apps.*`, `ai.*` or external apps. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
 
 | Command | What it does |
 |---------|-------------|
