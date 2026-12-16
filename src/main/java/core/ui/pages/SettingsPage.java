@@ -267,7 +267,7 @@ public class SettingsPage extends Page {
 
         for (File root : File.listRoots()) {
             if (root.getTotalSpace() == 0) continue;
-            message(root + "  " + getColor(getMainColor()) + formatMemory(root.getUsableSpace())
+            message(diskName(root.getPath()) + " " + getColor(getMainColor()) + formatMemory(root.getUsableSpace())
                             + getColor(getLayoutColor()) + " free of " + formatMemory(root.getTotalSpace()),
                     getLayoutColor(),
                     getDefaultTextAlignment(),
@@ -275,6 +275,26 @@ public class SettingsPage extends Page {
                     out::print);
         }
         insertControlChars('n', 1);
+    }
+
+    static String diskName(String rootPath) {
+        String drive = rootPath.replace("\\", "").replace("/", "");
+        return drive.isEmpty() ? "Disk" : "Disk " + drive;
+    }
+
+    static double[] measureCpuLoad(com.sun.management.OperatingSystemMXBean osBean, long sampleMillis) {
+        osBean.getCpuLoad();
+        osBean.getProcessCpuLoad();
+        try {
+            Thread.sleep(sampleMillis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return new double[]{osBean.getCpuLoad(), osBean.getProcessCpuLoad()};
+    }
+
+    static String formatLoad(double load) {
+        return load < 0 ? "unavailable" : String.format("%.2f%%", load * 100);
     }
 
     @Contract(pure = true)
@@ -285,8 +305,7 @@ public class SettingsPage extends Page {
     private static void displayCpuLoad() {
         com.sun.management.OperatingSystemMXBean osBean =
                 (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
-        double cpuLoad = osBean.getCpuLoad() * 100;
-        double processCpuLoad = osBean.getProcessCpuLoad() * 100;
+        double[] load = measureCpuLoad(osBean, 500);
 
         insertControlChars('n',1);
         message("System CPU Statistics:", getLayoutColor(),
@@ -296,14 +315,14 @@ public class SettingsPage extends Page {
 
         displayCpuInfo();
         message("System CPU Load: "
-                        + getColor(getMainColor()) + String.format("%.2f", cpuLoad) + "%",
+                        + getColor(getMainColor()) + formatLoad(load[0]),
                 getLayoutColor(),
                 getDefaultTextAlignment(),
                 getDefaultDelay(),
                 out::print);
 
         message("Process CPU Load: "
-                        + getColor(getMainColor()) + String.format("%.2f", processCpuLoad) + "%",
+                        + getColor(getMainColor()) + formatLoad(load[1]),
                 getLayoutColor(),
                 getDefaultTextAlignment(),
                 getDefaultDelay(),
