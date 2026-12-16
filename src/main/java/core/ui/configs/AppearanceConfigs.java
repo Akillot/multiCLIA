@@ -199,7 +199,7 @@ public class AppearanceConfigs {
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < columns; col++) {
                 int colorCode = 16 + row + col * rows;
-                out.print(getColor(getLayoutColor()) + getBackColor(colorCode)
+                out.print(getColor(labelColor(colorCode)) + getBackColor(colorCode)
                         + tableAlignment() + " " + colorCode + " " + RESET);
             }
             if(row == 11){
@@ -219,6 +219,7 @@ public class AppearanceConfigs {
     }
 
     static boolean isLight(int color) {
+        if (color >= 16 && color < 232) return (color - 16) / 6 % 6 >= 2;
         int[] rgb = rgbOf(color);
         return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 150;
     }
