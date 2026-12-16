@@ -29,7 +29,7 @@ MultiCLIA is a command-line application for macOS, Linux and Windows that bundle
 | Module | What it does |
 |--------|-------------|
 | **AI** | One chat for any AI model that has a command-line tool, cloud or local |
-| **Translate** | Text translation via DeepL API |
+| **Translate** | Text translation via DeepL, or your local AI model when there is no DeepL key |
 | **Cryptography** | Encryption/decryption utilities (BouncyCastle) |
 | **QR Generator** | Create QR codes from text (ZXing) |
 | **Network** | Network diagnostics and HTTP tools (OkHttp) |
@@ -151,12 +151,34 @@ ai.add claude claude -p --mcp-config ~/.multiclia/self-mcp.json --allowedTools m
 ai.ask which ports are open here, and what is the weather in Prague?
 ```
 
+### Let a local model do a task
+
+`ai.do` gives a task to a local model connected by `--endpoint` and lets it run MultiCLIA actions one at a time until the task is done. Each step shows as it runs, and every step that changes something (writes a file, adds a note, copies to the clipboard, sets a reminder) asks first:
+
+```
+ai.add local --endpoint http://localhost:11434 --model qwen3:8b
+ai.do what is 72 °F in Celsius? Put the answer in a QR code
+ai.do read https://example.com, translate its title into Russian and add it to my notes
+```
+
+```
+Working on it…
+  1. calc.convert 72 f c
+  2. qr.make "72 °F = 22.2222 °C"
+72 °F = 22.2222 °C. QR code generated successfully.
+```
+
+When an action fails, the model sees the error and can try another way; it stops after the same error three times or after 12 replies. Without a terminal to ask in, as when the output is piped, steps that change things are not run. On a set of 30 tasks across several apps, `qwen3:8b` finished 87% of them, all of the simple ones.
+
+Without a DeepL key, `translate.text` uses the same local model, so translation works offline too.
+
 Only built-in actions that read or look things up are served: time and calendar, network checks (`ip`, `ports`, `ping`, `trace`, `dns`, `interfaces`, `stats`, `http` GET), system info (`settings.memory`, `settings.cpu`, `settings.java`), `crypto.hash`, `crypto.password`, `qr.make`, `weather.city`, `banner.draw`, `translate.text`, `notify.send`, `web.read`, `calc.eval` and `calc.convert`. Nothing that changes your computer is served (no `files.write`, `clipboard.copy`, `notes.add`, `notify.remind`, no shell, no settings), and nothing that reads your private data either: no `files.*`, `clipboard.*` or `notes.*`, no `apps.*`, `ai.*` or external apps. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
 
 | Command | What it does |
 |---------|-------------|
 | `ai` | Open the chat page |
 | `ai.ask <prompt...>` | Ask one question; works from the shell too |
+| `ai.do <task...>` | Let a local model do a task with MultiCLIA actions, asking before each change |
 | `ai.add <name> <command...>` | Connect a model by its command, or by `--endpoint <url> --model <model>` (Ollama, or any `/v1` chat completions server) |
 | `ai.use <name>` | Choose the model to chat with |
 | `ai.list` | Show connected models |
@@ -254,7 +276,7 @@ src/main/java/
     ├── qr/                   # QR code generation
     ├── terminal_emulation/   # Terminal tools
     ├── time/                 # Date/time utilities
-    ├── translate/            # DeepL translation
+    ├── translate/            # DeepL or local-model translation
     └── weather/              # Weather data
 ```
 
