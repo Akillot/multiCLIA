@@ -14,6 +14,11 @@ public record Action(String name, String description, List<Param> params, Handle
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Action name must not be blank or null, got '" + name + "'");
         Objects.requireNonNull(handler, "Action '" + name + "' must have a handler");
         params = List.copyOf(params);
+        for (int i = 0; i < params.size() - 1; i++) {
+            if (params.get(i).isRest()) {
+                throw new IllegalArgumentException("Action '" + name + "': only the last param can take the rest of the line");
+            }
+        }
     }
 
     public String run(Args args) throws Exception {

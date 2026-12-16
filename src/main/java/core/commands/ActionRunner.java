@@ -7,6 +7,7 @@ import core.app.Args;
 import core.app.Command;
 import core.app.Param;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +51,8 @@ public final class ActionRunner {
         StringBuilder signature = new StringBuilder(action.name());
         for (Param param : action.params()) {
             boolean required = param.isRequired() && !allOptional;
-            signature.append(required ? " <" + param.name() + ">" : " [" + param.name() + "]");
+            String name = param.name() + (param.isRest() ? "..." : "");
+            signature.append(required ? " <" + name + ">" : " [" + name + "]");
         }
         return signature.toString();
     }
@@ -65,6 +67,15 @@ public final class ActionRunner {
                 .findFirst());
     }
 
+    private static List<String> joinRest(List<Param> params, List<String> words) {
+        boolean endsWithRest = !params.isEmpty() && params.get(params.size() - 1).isRest();
+        if (!endsWithRest || words.size() <= params.size()) return words;
+
+        List<String> values = new ArrayList<>(words.subList(0, params.size() - 1));
+        values.add(InputSplitter.join(words.subList(params.size() - 1, words.size())));
+        return values;
+    }
+
     private static Action findAction(App app, String name) {
         return app.actions().stream()
                 .filter(action -> action.name().equalsIgnoreCase(name))
@@ -73,8 +84,9 @@ public final class ActionRunner {
                         + "'. Type help to see what you can run"));
     }
 
-    private static Args bind(App app, Action action, List<String> values) {
+    private static Args bind(App app, Action action, List<String> words) {
         List<Param> params = action.params();
+        List<String> values = joinRest(params, words);
         if (values.size() > params.size()) {
             String hint = params.isEmpty() ? "" : ". Put text with spaces in quotes";
             throw new IllegalArgumentException("Too many arguments. Usage: " + usage(app, action) + hint);

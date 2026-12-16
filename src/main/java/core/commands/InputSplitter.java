@@ -37,4 +37,13 @@ public final class InputSplitter {
         }
         return parts;
     }
+
+    public static String join(List<String> words) {
+        List<String> parts = new ArrayList<>();
+        for (String word : words) {
+            boolean needsQuotes = word.isEmpty() || word.chars().anyMatch(Character::isWhitespace);
+            parts.add(needsQuotes ? "\"" + word + "\"" : word);
+        }
+        return String.join(" ", parts);
+    }
 }
