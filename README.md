@@ -123,7 +123,7 @@ ai.use local
 ai.ask how do I find large files in a folder?
 ```
 
-The command reads your question from standard input and must print the answer, as `claude -p` and `ollama run` do. Your question never becomes part of the command line, so quotes and characters like `&` or `|` are passed as they are. The first model you add is the one in use; `ai.use` switches. Open `ai` and type `ask` to chat: the model sees the earlier messages, `/new` starts over, an empty line leaves. Models live in `~/.multiclia/ai.json`:
+Every `ai.*` action also works from the menu prompt, and the `ai` page has `add` and `change` that ask step by step, so you never have to leave MultiCLIA to switch models. The command reads your question from standard input and must print the answer, as `claude -p` and `ollama run` do. Your question never becomes part of the command line, so quotes and characters like `&` or `|` are passed as they are. The first model you add is the one in use; `ai.use` switches. Open `ai` and type `ask` to chat: the model sees the earlier messages, `/new` starts over, an empty line leaves. Models live in `~/.multiclia/ai.json`:
 
 ```json
 {
@@ -151,34 +151,35 @@ ai.add claude claude -p --mcp-config ~/.multiclia/self-mcp.json --allowedTools m
 ai.ask which ports are open here, and what is the weather in Prague?
 ```
 
-### Let a local model do a task
+Only built-in actions that read or look things up are served: time and calendar, network checks (`ip`, `ports`, `ping`, `trace`, `dns`, `interfaces`, `stats`, `http` GET), system info (`settings.memory`, `settings.cpu`, `settings.java`, `settings.appearance`), `crypto.hash`, `crypto.password`, `qr.make`, `weather.city`, `banner.draw`, `translate.text`, `notify.send`, `web.read`, `calc.eval` and `calc.convert`. Nothing that changes your computer is served (no `files.write`, `clipboard.copy`, `notes.add`, `notify.remind`, no shell, no `settings.color`), and nothing that reads your private data either: no `files.*`, `clipboard.*` or `notes.*`, no `apps.*`, `ai.*` or external apps. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
 
-`ai.do` gives a task to a local model connected by `--endpoint` and lets it run MultiCLIA actions one at a time until the task is done. Each step shows as it runs, and every step that changes something (writes a file, adds a note, copies to the clipboard, sets a reminder) asks first:
+### Ask or give a task
 
-```
-ai.add local --endpoint http://localhost:11434 --model qwen3:8b
-ai.do what is 72 °F in Celsius? Put the answer in a QR code
-ai.do read https://example.com, translate its title into Russian and add it to my notes
-```
+`ai.ask` both answers and does. A plain question gets a plain answer. When the answer needs real data, or you ask for something to be done, the model runs MultiCLIA actions one at a time: weather, network, files, notes, the clipboard, the web, the calculator, translation, even the menu colors. Each step shows as it runs, and every step that changes something (writes a file, adds a note, copies to the clipboard, sets a reminder, changes a color) asks first:
 
 ```
-Working on it…
-  1. calc.convert 72 f c
-  2. qr.make "72 °F = 22.2222 °C"
-72 °F = 22.2222 °C. QR code generated successfully.
+ai.ask what is the difference between TCP and UDP?
+ai.ask what is 72 °F in Celsius? Put the answer in a QR code
+ai.ask read https://example.com, translate its title into Russian and add it to my notes
+ai.ask make the main color green
 ```
 
-When an action fails, the model sees the error and can try another way; it stops after the same error three times or after 12 replies. Without a terminal to ask in, as when the output is piped, steps that change things are not run. On a set of 30 tasks across several apps, `qwen3:8b` finished 87% of them, all of the simple ones.
+```
+  1. settings.color main green  ⚠ changes things. Run it? [y/N] y
+The main color is now green (46).
+```
 
-Without a DeepL key, `translate.text` uses the same local model, so translation works offline too.
+It works with the model in use: a local one by `--endpoint`, or a command such as `claude -p`, which is started once per step. When an action fails, the model sees the error and can try another way; a call that already failed or already worked is not run again, and it stops after 3 useless replies or 12 replies in all. Without a terminal to ask in, as when the output is piped, steps that change things are not run. On a set of 30 tasks across several apps, `qwen3:8b` finished 88% of them, all of the simple ones.
 
-Only built-in actions that read or look things up are served: time and calendar, network checks (`ip`, `ports`, `ping`, `trace`, `dns`, `interfaces`, `stats`, `http` GET), system info (`settings.memory`, `settings.cpu`, `settings.java`), `crypto.hash`, `crypto.password`, `qr.make`, `weather.city`, `banner.draw`, `translate.text`, `notify.send`, `web.read`, `calc.eval` and `calc.convert`. Nothing that changes your computer is served (no `files.write`, `clipboard.copy`, `notes.add`, `notify.remind`, no shell, no settings), and nothing that reads your private data either: no `files.*`, `clipboard.*` or `notes.*`, no `apps.*`, `ai.*` or external apps. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
+Without a DeepL key, `translate.text` uses your local model, so translation works offline too.
+
+When the model in use is a local one, MultiCLIA warms it up in the background as the menu opens, so the first question is answered in about a second instead of ten. Ollama keeps it loaded for 30 minutes after the last question (about 6 GB of memory for `qwen3:8b`), then frees the memory. A task keeps the newest results whole and cuts older ones short, so a long task still fits the model's context.
 
 | Command | What it does |
 |---------|-------------|
 | `ai` | Open the chat page |
-| `ai.ask <prompt...>` | Ask one question; works from the shell too |
-| `ai.do <task...>` | Let a local model do a task with MultiCLIA actions, asking before each change |
+| `ai.ask <prompt...>` | Ask a question or give a task; works from the shell too |
+| `ai.change` | Switch the model in use, Tab lists your models |
 | `ai.add <name> <command...>` | Connect a model by its command, or by `--endpoint <url> --model <model>` (Ollama, or any `/v1` chat completions server) |
 | `ai.use <name>` | Choose the model to chat with |
 | `ai.list` | Show connected models |
