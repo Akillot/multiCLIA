@@ -74,10 +74,10 @@ public final class HelpPage {
 
     private static void displayApp(App app) {
         if (app instanceof ExternalApp external && !external.isRunning()) {
-            displayRow(app.id(), app.description() + HINT + "  open it to see its actions");
+            displayRow(app.id(), AppEntries.summary(app.description()) + HINT + "  open it to see its actions");
             return;
         }
-        displayRow(app.id(), app.description());
+        displayRow(app.id(), AppEntries.summary(app.description()));
         AppEntries.of(app).forEach(entry -> displayRow("  ." + entry.signature(), entry.description()));
     }
 

@@ -51,7 +51,7 @@ public class SearchingManager {
     static List<Suggestion> suggestions(List<App> apps) {
         List<Suggestion> suggestions = new ArrayList<>();
         for (App app : apps) {
-            suggestions.add(new Suggestion(app.id(), app.description(), false));
+            suggestions.add(new Suggestion(app.id(), AppEntries.summary(app.description()), false));
             if (app instanceof ExternalApp external && !external.isRunning()) continue;
             for (AppEntries.Entry entry : AppEntries.of(app)) {
                 suggestions.add(new Suggestion(app.id() + "." + entry.name(), entry.description(),
