@@ -185,7 +185,7 @@ public class AppearanceConfigs {
     private static void printColorRange(int start, int end) {
         out.println(RESET);
         for (int i = start; i <= end; i++) {
-            out.print(getColor(getLayoutColor()) + getBackColor(i)
+            out.print(getColor(labelColor(i)) + getBackColor(i)
                     + tableAlignment() + " " + i + " " + RESET);
             if ((i - start + 1) % 8 == 0) insertControlChars('n',2);
         }
@@ -207,6 +207,30 @@ public class AppearanceConfigs {
             }
             insertControlChars('n', 1);
         }
+    }
+
+    private static final int[][] BASIC_COLORS = {
+            {0, 0, 0}, {128, 0, 0}, {0, 128, 0}, {128, 128, 0}, {0, 0, 128}, {128, 0, 128}, {0, 128, 128}, {192, 192, 192},
+            {128, 128, 128}, {255, 0, 0}, {0, 255, 0}, {255, 255, 0}, {0, 0, 255}, {255, 0, 255}, {0, 255, 255}, {255, 255, 255}};
+    private static final int[] CUBE_LEVELS = {0, 95, 135, 175, 215, 255};
+
+    static int labelColor(int background) {
+        return isLight(background) ? 0 : getLayoutColor();
+    }
+
+    static boolean isLight(int color) {
+        int[] rgb = rgbOf(color);
+        return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 150;
+    }
+
+    static int[] rgbOf(int color) {
+        if (color < 16) return BASIC_COLORS[color];
+        if (color < 232) {
+            int index = color - 16;
+            return new int[]{CUBE_LEVELS[index / 36], CUBE_LEVELS[index / 6 % 6], CUBE_LEVELS[index % 6]};
+        }
+        int grey = 8 + (color - 232) * 10;
+        return new int[]{grey, grey, grey};
     }
 
     @Contract(pure = true)
