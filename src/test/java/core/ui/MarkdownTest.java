@@ -1,4 +1,4 @@
-package tools.ai;
+package core.ui;
 
 import org.junit.jupiter.api.Test;
 

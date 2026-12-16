@@ -50,7 +50,7 @@ class McpServerTest {
     void listsSafeBuiltInActionsOnly() throws Exception {
         List<String> names = toolNames();
 
-        assertTrue(names.containsAll(List.of("time_now", "network_ports", "crypto_hash", "weather_city")), names.toString());
+        assertTrue(names.containsAll(List.of("time_now", "time_calendar", "network_ip", "network_ports", "network_ping", "network_http", "crypto_hash", "weather_city", "qr_make", "settings_cpu", "settings_memory", "settings_java")), names.toString());
         assertTrue(names.stream().noneMatch(name -> name.startsWith("ai_") || name.startsWith("apps_")), names.toString());
         assertTrue(names.stream().allMatch(name -> name.matches("[A-Za-z0-9_-]{1,64}")), names.toString());
     }

@@ -30,4 +30,12 @@ class SettingsPageSystemInfoTest {
 
         assertTrue(load[0] <= 1.0 && load[1] <= 1.0);
     }
+
+    @Test
+    void reportsHaveOneFactPerLine() {
+        assertTrue(SettingsPage.memoryReport().startsWith("Memory: "));
+        assertTrue(SettingsPage.memoryReport().contains("\nDisk"));
+        assertEquals(3, SettingsPage.cpuReport().lines().count());
+        assertTrue(SettingsPage.javaReport().startsWith("Java: " + System.getProperty("java.version")));
+    }
 }

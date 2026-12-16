@@ -29,7 +29,15 @@ class BuiltInActionsTest {
 
         assertEquals(List.of(
                 "time.now [zone]",
+                "time.calendar [month]",
+                "network.ip",
                 "network.ports",
+                "network.ping <host>",
+                "network.trace <host>",
+                "network.dns <host>",
+                "network.interfaces",
+                "network.stats",
+                "network.http <url>",
                 "crypto.hash <text>",
                 "crypto.password <length> <level>",
                 "ai.ask <prompt...>",
@@ -37,6 +45,7 @@ class BuiltInActionsTest {
                 "ai.use <name>",
                 "ai.remove <name>",
                 "ai.list",
+                "qr.make <text...>",
                 "weather.city <city>",
                 "banner.draw <text>",
                 "translate.text <text> <lang>"), usages);

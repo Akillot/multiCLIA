@@ -41,4 +41,13 @@ class IpLocationTest {
     void invalidJsonIsAnIoError() {
         assertThrows(IOException.class, () -> IpLocation.parse("not json"));
     }
+
+    @Test
+    void reportListsBothAddressesAndThePlace() {
+        String report = IpLocation.report("192.168.0.5",
+                new IpLocation.Found("203.0.113.7", new IpLocation("Brno", "South Moravian", "Czechia")));
+
+        assertEquals("Local IP: 192.168.0.5\nPublic IP: 203.0.113.7\n"
+                + "Location: Brno, South Moravian, Czechia (where the internet provider is, not always where you are)", report);
+    }
 }
