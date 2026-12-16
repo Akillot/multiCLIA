@@ -118,6 +118,7 @@ public final class McpServer {
             ObjectNode node = list.addObject();
             node.put("name", tool.name());
             node.put("description", tool.app().name() + ": " + tool.action().description());
+            node.putObject("annotations").put("readOnlyHint", !tool.action().changes());
             ObjectNode schema = node.putObject("inputSchema");
             schema.put("type", "object");
             ObjectNode properties = schema.putObject("properties");

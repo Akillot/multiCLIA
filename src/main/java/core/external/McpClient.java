@@ -28,7 +28,11 @@ import java.util.function.Consumer;
 
 public final class McpClient implements AutoCloseable {
 
-    public record Tool(String name, String description, JsonNode inputSchema) {}
+    public record Tool(String name, String description, JsonNode inputSchema, boolean readOnly) {
+        public Tool(String name, String description, JsonNode inputSchema) {
+            this(name, description, inputSchema, false);
+        }
+    }
 
     private static final String PROTOCOL_VERSION = "2025-06-18";
     private static final int METHOD_NOT_FOUND = -32601;
@@ -74,7 +78,7 @@ public final class McpClient implements AutoCloseable {
             JsonNode result = request("tools/list", params);
             for (JsonNode tool : result.path("tools")) {
                 tools.add(new Tool(tool.path("name").asText(), tool.path("description").asText(""),
-                        tool.path("inputSchema")));
+                        tool.path("inputSchema"), tool.path("annotations").path("readOnlyHint").asBoolean(false)));
             }
 
             cursor = result.path("nextCursor").asText("");

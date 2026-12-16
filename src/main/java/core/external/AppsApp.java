@@ -33,11 +33,11 @@ public final class AppsApp implements App {
                 new Action("list", "List external apps", List.of(), args -> list()),
                 new Action("add-mcp", "Connect an MCP server by the command that starts it",
                         List.of(Param.required("id", "Name for its commands"),
-                                Param.rest("command", "Command that starts the server")), this::addMcp),
+                                Param.rest("command", "Command that starts the server")), this::addMcp).changing(),
                 new Action("reload", "Reload one app or all of them after an edit",
-                        List.of(Param.optional("id", "App id")), this::reload),
+                        List.of(Param.optional("id", "App id")), this::reload).changing(),
                 new Action("remove", "Disconnect an MCP server or move an app folder to the trash",
-                        List.of(Param.required("id", "App id")), this::remove));
+                        List.of(Param.required("id", "App id")), this::remove).changing());
     }
 
     @Override

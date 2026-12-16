@@ -3,7 +3,8 @@ package core.app;
 import java.util.List;
 import java.util.Objects;
 
-public record Action(String name, String description, List<Param> params, Handler handler, Output output) {
+public record Action(String name, String description, List<Param> params, Handler handler, Output output,
+                     boolean changes) {
 
     public enum Output { TEXT, MARKDOWN }
 
@@ -25,7 +26,15 @@ public record Action(String name, String description, List<Param> params, Handle
     }
 
     public Action(String name, String description, List<Param> params, Handler handler) {
-        this(name, description, params, handler, Output.TEXT);
+        this(name, description, params, handler, Output.TEXT, false);
+    }
+
+    public Action(String name, String description, List<Param> params, Handler handler, Output output) {
+        this(name, description, params, handler, output, false);
+    }
+
+    public Action changing() {
+        return new Action(name, description, params, handler, output, true);
     }
 
     public String run(Args args) throws Exception {

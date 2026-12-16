@@ -160,8 +160,9 @@ public final class ExternalApp implements App, AutoCloseable {
         Set<String> names = new HashSet<>();
         for (McpClient.Tool tool : tools) {
             if (!tool.name().matches("[A-Za-z0-9_.-]+") || !names.add(tool.name().toLowerCase(Locale.ROOT))) continue;
-            result.add(new Action(tool.name(), PlainText.singleLine(tool.description()),
-                    toParams(tool.inputSchema()), args -> call(tool, args)));
+            Action action = new Action(tool.name(), PlainText.singleLine(tool.description()),
+                    toParams(tool.inputSchema()), args -> call(tool, args));
+            result.add(tool.readOnly() ? action : action.changing());
         }
         return List.copyOf(result);
     }
