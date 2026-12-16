@@ -25,3 +25,11 @@ jobs:
           out=$(printf 'time.now UTC\n' | MULTICLIA_HOME="$RUNNER_TEMP/multiclia" java -jar target/MultiCLIA-jar-with-dependencies.jar)
           echo "$out" | tail -n 5
           echo "$out" | grep -Eq '[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2} UTC'
+      - name: smoke run with arguments
+        shell: bash
+        run: |
+          out=$(MULTICLIA_HOME="$RUNNER_TEMP/multiclia" java -jar target/MultiCLIA-jar-with-dependencies.jar time.now UTC)
+          echo "$out"
+          echo "$out" | grep -Eqx '[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2} UTC\+00:00'
+          hash=$(MULTICLIA_HOME="$RUNNER_TEMP/multiclia" java -jar target/MultiCLIA-jar-with-dependencies.jar crypto.hash abc)
+          test "$hash" = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
