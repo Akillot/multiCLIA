@@ -25,7 +25,12 @@ public final class AiConfig {
     private static final String MODELS = "models";
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    public record Model(String name, List<String> command, Duration timeout) {
+    public record Model(String name, List<String> command, Duration timeout, CommandModel.PromptInput input) {
+
+        public Model(String name, List<String> command, Duration timeout) {
+            this(name, command, timeout, CommandModel.PromptInput.STDIN);
+        }
+
 
         public Model {
             if (name == null || !name.matches("[a-z0-9][a-z0-9_-]*")) {
@@ -36,10 +41,11 @@ public final class AiConfig {
                 throw new IllegalArgumentException("Model '" + name + "' needs a command, e.g. claude -p");
             }
             command = List.copyOf(command);
+            if (input == null) input = CommandModel.PromptInput.STDIN;
         }
 
         public ChatModel toChatModel() {
-            return new CommandModel(name, command, timeout);
+            return new CommandModel(name, command, timeout, input);
         }
     }
 
@@ -97,6 +103,7 @@ public final class AiConfig {
         ArrayNode command = node.putArray("command");
         model.command().forEach(command::add);
         if (!model.timeout().equals(DEFAULT_TIMEOUT)) node.put("timeoutSeconds", model.timeout().toSeconds());
+        if (model.input() == CommandModel.PromptInput.ARGUMENT) node.put("prompt", "argument");
 
         boolean becameDefault = !root.path(DEFAULT).isTextual() || !models.has(root.path(DEFAULT).asText());
         if (becameDefault) root.put(DEFAULT, model.name());
@@ -148,7 +155,12 @@ public final class AiConfig {
             }
             timeout = Duration.ofSeconds(seconds.asLong());
         }
-        return new Model(name, command, timeout);
+        CommandModel.PromptInput input = switch (node.path("prompt").asText("stdin")) {
+            case "stdin" -> CommandModel.PromptInput.STDIN;
+            case "argument" -> CommandModel.PromptInput.ARGUMENT;
+            default -> throw new IllegalArgumentException("'prompt' must be \"stdin\" or \"argument\"");
+        };
+        return new Model(name, command, timeout, input);
     }
 
     private IllegalArgumentException unknown(String name) {
