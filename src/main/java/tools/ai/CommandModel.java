@@ -8,10 +8,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 
 public final class CommandModel implements ChatModel {
@@ -19,23 +22,34 @@ public final class CommandModel implements ChatModel {
     public enum PromptInput { STDIN, ARGUMENT }
 
     private static final int MAX_ERROR_LENGTH = 500;
+    private static final Executor OWN_THREAD = task -> {
+        Thread thread = new Thread(task, "model-io");
+        thread.setDaemon(true);
+        thread.start();
+    };
     private static final String UNSAFE_ON_WINDOWS = "\"&|<>^%!";
 
     private final String name;
     private final List<String> command;
     private final Duration timeout;
     private final PromptInput input;
+    private final Path directory;
 
     public CommandModel(String name, List<String> command, Duration timeout) {
-        this(name, command, timeout, PromptInput.STDIN);
+        this(name, command, timeout, PromptInput.STDIN, null);
     }
 
     public CommandModel(String name, List<String> command, Duration timeout, PromptInput input) {
+        this(name, command, timeout, input, null);
+    }
+
+    public CommandModel(String name, List<String> command, Duration timeout, PromptInput input, Path directory) {
         if (command.isEmpty()) throw new IllegalArgumentException("Model '" + name + "' has no command");
         this.name = name;
         this.command = List.copyOf(command);
         this.timeout = timeout;
         this.input = input;
+        this.directory = directory;
     }
 
     @Override
@@ -55,9 +69,17 @@ public final class CommandModel implements ChatModel {
             words.add(prompt);
         }
 
+        ProcessBuilder builder = new ProcessBuilder(Platform.launch(words));
+        if (directory != null) {
+            if (!Files.isDirectory(directory)) {
+                throw new IOException("Folder " + directory + " for model '" + name + "' does not exist");
+            }
+            builder.directory(directory.toFile());
+        }
+
         Process process;
         try {
-            process = new ProcessBuilder(Platform.launch(words)).start();
+            process = builder.start();
         } catch (IOException e) {
             throw new IOException("Cannot start '" + command.get(0) + "' for model '" + name
                     + "'. Is it installed and on PATH?", e);
@@ -104,7 +126,7 @@ public final class CommandModel implements ChatModel {
                 stream.write(text.getBytes(StandardCharsets.UTF_8));
             } catch (IOException ignored) {
             }
-        });
+        }, OWN_THREAD);
     }
 
     private static CompletableFuture<String> readAsync(InputStream stream) {
@@ -116,7 +138,7 @@ public final class CommandModel implements ChatModel {
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-        });
+        }, OWN_THREAD);
     }
 
     private static String shorten(String text) {
