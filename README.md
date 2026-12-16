@@ -103,11 +103,12 @@ Only the result goes to standard output, so it can be piped or saved. Errors go 
 
 ## AI
 
-`ai` is one chat for any model you connect. MultiCLIA does not talk to the models itself: it runs the command-line tool you already use and passes your question to it, so there are no API keys to store and nothing extra in MultiCLIA.
+`ai` is one chat for any model you connect. Either MultiCLIA runs the command-line tool you already use and passes your question to it, or it talks to a local model server such as Ollama by `--endpoint`. Either way there are no API keys to store.
 
 ```
 ai.add claude claude -p
 ai.add local ollama run qwen3:8b --hidethinking
+ai.add qwen --endpoint http://localhost:11434 --model qwen3:8b
 ai.use local
 ai.ask how do I find large files in a folder?
 ```
@@ -146,7 +147,7 @@ Only built-in actions that read or look things up are served: time and calendar,
 |---------|-------------|
 | `ai` | Open the chat page |
 | `ai.ask <prompt...>` | Ask one question; works from the shell too |
-| `ai.add <name> <command...>` | Connect a model by its command |
+| `ai.add <name> <command...>` | Connect a model by its command, or by `--endpoint <url> --model <model>` (Ollama, or any `/v1` chat completions server) |
 | `ai.use <name>` | Choose the model to chat with |
 | `ai.list` | Show connected models |
 | `ai.remove <name>` | Disconnect a model |

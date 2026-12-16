@@ -9,6 +9,7 @@ import core.external.ExternalApps;
 import core.ui.Markdown;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +22,7 @@ import static java.lang.System.out;
 public class AiPage extends Page {
 
     static final String ADD_EXAMPLE = "ai.add claude claude -p";
+    static final String ENDPOINT_EXAMPLE = "ai.add local --endpoint http://localhost:11434 --model qwen3:8b";
     static final int TEXT_COLOR = Markdown.TEXT_COLOR;
     static final int DIM_COLOR = 245;
     static final int ERROR_COLOR = 167;
@@ -52,23 +54,40 @@ public class AiPage extends Page {
                         List.of(Param.rest("prompt", "Your question")),
                         args -> defaultModel().toChatModel().reply(args.require("prompt")),
                         Action.Output.MARKDOWN),
-                new Action("add", "Connect a model by its command, e.g. " + ADD_EXAMPLE,
+                new Action("add", "Connect a model by its command, e.g. " + ADD_EXAMPLE + ", or a local one: " + ENDPOINT_EXAMPLE,
                         List.of(Param.required("name", "Name for the model"),
                                 Param.rest("command", "Command that answers a prompt")),
-                        args -> add(args.require("name"), InputSplitter.split(args.require("command")))),
+                        args -> add(args.require("name"), InputSplitter.split(args.require("command")))).changing(),
                 new Action("use", "Choose the model to chat with",
                         List.of(Param.required("name", "Model name")),
-                        args -> use(args.require("name"))),
+                        args -> use(args.require("name"))).changing(),
                 new Action("remove", "Disconnect a model",
                         List.of(Param.required("name", "Model name")),
-                        args -> remove(args.require("name"))),
+                        args -> remove(args.require("name"))).changing(),
                 new Action("list", "Connected models", List.of(), args -> list()));
     }
 
     String add(String name, List<String> command) throws IOException {
-        boolean isDefault = config.add(new AiConfig.Model(name, command, AiConfig.DEFAULT_TIMEOUT));
-        return "Connected " + name + ": " + String.join(" ", command)
+        AiConfig.Model model = modelFromWords(name, command);
+        boolean isDefault = config.add(model);
+        return "Connected " + name + ": " + model.describe()
                 + (isDefault ? ". It is your model now, try ai.ask hello" : ". Switch to it with ai.use " + name);
+    }
+
+    static AiConfig.Model modelFromWords(String name, List<String> words) {
+        if (words.isEmpty() || !words.get(0).equals("--endpoint")) {
+            return new AiConfig.Model(name, words, AiConfig.DEFAULT_TIMEOUT);
+        }
+        if (words.size() != 4 || !words.get(2).equals("--model")) {
+            throw new IllegalArgumentException("Usage: " + ENDPOINT_EXAMPLE);
+        }
+        URI endpoint;
+        try {
+            endpoint = URI.create(words.get(1));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Not a URL: '" + words.get(1) + "'. Usage: " + ENDPOINT_EXAMPLE);
+        }
+        return AiConfig.Model.atEndpoint(name, endpoint, words.get(3), AiConfig.DEFAULT_TIMEOUT);
     }
 
     String use(String name) throws IOException {
@@ -92,7 +111,7 @@ public class AiPage extends Page {
         lines.add("AI models in " + config.file() + ":");
         for (AiConfig.Model model : loaded.models()) {
             String mark = model.name().equals(current) ? " (in use)" : "";
-            lines.add("  " + model.name() + mark + "  " + String.join(" ", model.command())
+            lines.add("  " + model.name() + mark + "  " + model.describe()
                     + (model.directory() == null ? "" : "  in " + model.directory()));
         }
         return String.join("\n", lines);
@@ -104,7 +123,7 @@ public class AiPage extends Page {
 
     private static String noModelYet() {
         return "No AI model yet. Connect one by the command that answers a prompt: "
-                + ADD_EXAMPLE + "  or  ai.add local ollama run qwen3";
+                + ADD_EXAMPLE + "  or a local model: " + ENDPOINT_EXAMPLE;
     }
 
     @Override
@@ -120,7 +139,7 @@ public class AiPage extends Page {
         try {
             model = config.read().defaultModel()
                     .map(found -> "Model: " + getColor(getMainColor()) + found.name()
-                            + getColor(getLayoutColor()) + "  " + String.join(" ", found.command()))
+                            + getColor(getLayoutColor()) + "  " + found.describe())
                     .orElse(noModelYet());
         } catch (IOException e) {
             model = "Cannot read " + config.file() + ": " + e.getMessage();
@@ -143,7 +162,8 @@ public class AiPage extends Page {
         clearTerminal();
         insertControlChars('n', 1);
         String indent = alignment(getDefaultTextAlignment());
-        String command = model instanceof CommandModel commandModel ? String.join(" ", commandModel.command()) : "";
+        String command = model instanceof CommandModel commandModel ? String.join(" ", commandModel.command())
+                : model instanceof ChatEndpoint endpoint ? endpoint.model() + " at " + endpoint.endpoint() : "";
         for (String line : banner(model.name(), command, chatWidth(indent))) out.println(indent + line + RESET);
         out.println(indent + getColor(DIM_COLOR) + " " + NEW_CHAT + " new conversation   ·   Enter on an empty line to leave" + RESET);
 

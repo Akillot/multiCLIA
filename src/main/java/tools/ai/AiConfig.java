@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,7 +27,7 @@ public final class AiConfig {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     public record Model(String name, List<String> command, Duration timeout, CommandModel.PromptInput input,
-                        Path directory) {
+                        Path directory, URI endpoint, String remoteModel) {
 
         public Model(String name, List<String> command, Duration timeout) {
             this(name, command, timeout, CommandModel.PromptInput.STDIN, null);
@@ -36,20 +37,50 @@ public final class AiConfig {
             this(name, command, timeout, input, null);
         }
 
+        public Model(String name, List<String> command, Duration timeout, CommandModel.PromptInput input, Path directory) {
+            this(name, command, timeout, input, directory, null, null);
+        }
+
+        public static Model atEndpoint(String name, URI endpoint, String remoteModel, Duration timeout) {
+            return new Model(name, List.of(), timeout, CommandModel.PromptInput.STDIN, null, endpoint, remoteModel);
+        }
 
         public Model {
             if (name == null || !name.matches("[a-z0-9][a-z0-9_-]*")) {
                 throw new IllegalArgumentException("Model name '" + name
                         + "' must be lowercase letters, digits, '-' or '_', e.g. claude or local");
             }
-            if (command == null || command.isEmpty() || command.get(0).isBlank()) {
-                throw new IllegalArgumentException("Model '" + name + "' needs a command, e.g. claude -p");
+            if (command == null) command = List.of();
+            boolean byCommand = !command.isEmpty();
+            if (byCommand && endpoint != null) {
+                throw new IllegalArgumentException("Model '" + name + "' has both a command and an endpoint, keep one");
+            }
+            if (byCommand && command.get(0).isBlank() || !byCommand && endpoint == null) {
+                throw new IllegalArgumentException("Model '" + name + "' needs a command, e.g. claude -p, or an endpoint and a model");
+            }
+            if (endpoint != null) {
+                String scheme = endpoint.getScheme() == null ? "" : endpoint.getScheme();
+                if (!scheme.equals("http") && !scheme.equals("https") || endpoint.getHost() == null) {
+                    throw new IllegalArgumentException("Endpoint of '" + name + "' must look like http://localhost:11434, got '" + endpoint + "'");
+                }
+                if (remoteModel == null || remoteModel.isBlank()) {
+                    throw new IllegalArgumentException("Model '" + name + "' at " + endpoint + " needs a model name, e.g. qwen3:8b");
+                }
             }
             command = List.copyOf(command);
             if (input == null) input = CommandModel.PromptInput.STDIN;
         }
 
+        public boolean atEndpoint() {
+            return endpoint != null;
+        }
+
+        public String describe() {
+            return atEndpoint() ? remoteModel + " at " + endpoint : String.join(" ", command);
+        }
+
         public ChatModel toChatModel() {
+            if (atEndpoint()) return new ChatEndpoint(name, endpoint, remoteModel, timeout);
             List<String> expanded = command.stream().map(word -> word.startsWith("~") ? expandHome(word).toString() : word).toList();
             return new CommandModel(name, expanded, timeout, input, directory);
         }
@@ -106,8 +137,13 @@ public final class AiConfig {
                     + ". Remove it first with ai.remove " + model.name());
         }
         ObjectNode node = models.putObject(model.name());
-        ArrayNode command = node.putArray("command");
-        model.command().forEach(command::add);
+        if (model.atEndpoint()) {
+            node.put("endpoint", model.endpoint().toString());
+            node.put("model", model.remoteModel());
+        } else {
+            ArrayNode command = node.putArray("command");
+            model.command().forEach(command::add);
+        }
         if (!model.timeout().equals(DEFAULT_TIMEOUT)) node.put("timeoutSeconds", model.timeout().toSeconds());
         if (model.input() == CommandModel.PromptInput.ARGUMENT) node.put("prompt", "argument");
         if (model.directory() != null) node.put("directory", model.directory().toString());
@@ -142,16 +178,29 @@ public final class AiConfig {
     static Model parse(String name, JsonNode node) {
         if (!node.isObject()) throw new IllegalArgumentException("it must be an object");
         if (node.has("url") || node.has("apiKey")) {
-            throw new IllegalArgumentException("models reached by an API key are not supported yet, only ones started by a command");
+            throw new IllegalArgumentException("models reached by an API key are not supported yet, use a command or a local endpoint");
         }
-        JsonNode commandNode = node.path("command");
-        if (!commandNode.isArray()) {
-            throw new IllegalArgumentException("'command' must be an array of strings, e.g. [\"claude\", \"-p\"]");
-        }
+        URI endpoint = null;
+        String remoteModel = null;
         List<String> command = new ArrayList<>();
-        for (JsonNode word : commandNode) {
-            if (!word.isTextual()) throw new IllegalArgumentException("'command' must be an array of strings");
-            command.add(word.asText());
+        if (node.has("endpoint")) {
+            if (node.has("command")) throw new IllegalArgumentException("use either 'command' or 'endpoint', not both");
+            if (!node.path("endpoint").isTextual()) throw new IllegalArgumentException("'endpoint' must be a URL, e.g. \"http://localhost:11434\"");
+            try {
+                endpoint = URI.create(node.path("endpoint").asText().strip());
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("'endpoint' must be a URL, e.g. \"http://localhost:11434\"");
+            }
+            remoteModel = node.path("model").asText("").strip();
+        } else {
+            JsonNode commandNode = node.path("command");
+            if (!commandNode.isArray()) {
+                throw new IllegalArgumentException("'command' must be an array of strings, e.g. [\"claude\", \"-p\"], or give an 'endpoint'");
+            }
+            for (JsonNode word : commandNode) {
+                if (!word.isTextual()) throw new IllegalArgumentException("'command' must be an array of strings");
+                command.add(word.asText());
+            }
         }
 
         Duration timeout = DEFAULT_TIMEOUT;
@@ -175,7 +224,7 @@ public final class AiConfig {
             }
             directory = expandHome(folder.asText());
         }
-        return new Model(name, command, timeout, input, directory);
+        return new Model(name, command, timeout, input, directory, endpoint, remoteModel);
     }
 
     static Path expandHome(String path) {
