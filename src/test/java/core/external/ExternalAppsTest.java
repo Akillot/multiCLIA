@@ -267,7 +267,7 @@ class ExternalAppsTest {
 
     private class FakeUi implements AppUi {
         @Override
-        public boolean allow(AppManifest manifest, Path appDir, boolean changed) {
+        public boolean allow(AppManifest manifest, String from, boolean changed) {
             questions.add(manifest.id() + (changed ? " changed" : " new"));
             return answer;
         }

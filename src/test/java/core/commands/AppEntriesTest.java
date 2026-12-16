@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AppEntriesTest {
 
@@ -52,5 +53,27 @@ class AppEntriesTest {
     @Test
     void appWithoutCommandsAndActionsHasNoEntries() {
         assertEquals(List.of(), AppEntries.of(app(List.of(), List.of())));
+    }
+
+    @Test
+    void summaryKeepsFirstSentenceOnly() {
+        assertEquals("Read the complete contents of a file.",
+                AppEntries.summary("Read the complete contents of a file. Handles various encodings."));
+        assertEquals("First line", AppEntries.summary("First line\nSecond line"));
+    }
+
+    @Test
+    void shortDescriptionsStayAsTheyAre() {
+        assertEquals("SHA-256 hash of a text", AppEntries.summary("SHA-256 hash of a text"));
+        assertEquals("Version 1.2 is here", AppEntries.summary("Version 1.2 is here"));
+        assertEquals("", AppEntries.summary("  "));
+    }
+
+    @Test
+    void longSentenceIsCutWithEllipsis() {
+        String summary = AppEntries.summary("x".repeat(200));
+
+        assertEquals(AppEntries.SUMMARY_LENGTH, summary.length());
+        assertTrue(summary.endsWith("…"));
     }
 }

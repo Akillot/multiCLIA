@@ -41,4 +41,18 @@ class PlatformTest {
         assertEquals(List.of("cmd", "/c", "dir", "/b"), Platform.shell(List.of("dir", "/b"), true));
         assertEquals(List.of("ls", "-la"), Platform.shell(List.of("ls", "-la"), false));
     }
+
+    @Test
+    void bareProgramsOnWindowsStartThroughCmd() {
+        assertEquals(List.of("cmd", "/c", "npx", "-y", "server"), Platform.launch(List.of("npx", "-y", "server"), true));
+        assertEquals(List.of("npx", "-y", "server"), Platform.launch(List.of("npx", "-y", "server"), false));
+    }
+
+    @Test
+    void programsWithPathOrExtensionStartDirectly() {
+        assertEquals(List.of("C:\\Program Files\\Java\\bin\\java", "-jar", "x.jar"),
+                Platform.launch(List.of("C:\\Program Files\\Java\\bin\\java", "-jar", "x.jar"), true));
+        assertEquals(List.of("node.exe", "server.js"), Platform.launch(List.of("node.exe", "server.js"), true));
+        assertEquals(List.of("./run", "x"), Platform.launch(List.of("./run", "x"), true));
+    }
 }

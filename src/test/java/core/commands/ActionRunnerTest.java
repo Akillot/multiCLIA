@@ -25,6 +25,10 @@ class ActionRunnerTest {
         throw new IOException("no network");
     });
 
+    private static final Action ADD = new Action("add", "Name and the rest of the line",
+            List.of(Param.required("id", "Name"), Param.rest("command", "Command")),
+            args -> args.require("id") + "|" + args.require("command"));
+
     private ActionRunner runner;
 
     @BeforeEach
@@ -100,11 +104,36 @@ class ActionRunnerTest {
         return assertThrows(IllegalArgumentException.class, () -> runner.run(line)).getMessage();
     }
 
+    @Test
+    void restParamTakesAllRemainingWordsAndKeepsQuotedOnes() throws Exception {
+        assertEquals("files|npx -y \"my folder\" ~/x", runner.run("demo.add files npx -y \"my folder\" ~/x"));
+        assertEquals(List.of("npx", "-y", "my folder", "~/x"),
+                InputSplitter.split(runner.run("demo.add files npx -y \"my folder\" ~/x").split("\\|")[1]));
+    }
+
+    @Test
+    void restParamWithOneWordIsThatWord() throws Exception {
+        assertEquals("files|npx", runner.run("demo.add files npx"));
+    }
+
+    @Test
+    void restParamIsStillRequired() {
+        String message = assertThrows(IllegalArgumentException.class, () -> runner.run("demo.add files")).getMessage();
+
+        assertTrue(message.contains("demo.add <id> <command...>"), message);
+    }
+
+    @Test
+    void onlyTheLastParamCanBeRest() {
+        assertThrows(IllegalArgumentException.class, () -> new Action("x", "x",
+                List.of(Param.rest("all", "All"), Param.required("id", "Id")), args -> ""));
+    }
+
     private static class TestApp implements App {
         @Override public String id() { return "demo"; }
         @Override public String name() { return "Demo"; }
         @Override public String description() { return "Test app"; }
-        @Override public List<Action> actions() { return List.of(JOIN, PING, FAIL); }
+        @Override public List<Action> actions() { return List.of(JOIN, PING, FAIL, ADD); }
         @Override public void run() {}
     }
 }
