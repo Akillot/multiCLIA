@@ -18,8 +18,18 @@ class ColorTableLabelTest {
 
     @Test
     void darkCellsKeepTheLayoutColor() {
-        for (int color : List.of(0, 1, 4, 16, 21, 232, 240)) {
+        for (int color : List.of(0, 1, 4, 16, 21, 27, 63, 207, 232, 240)) {
             assertEquals(AppearanceConfigs.getLayoutColor(), AppearanceConfigs.labelColor(color), "color " + color);
+        }
+    }
+
+    @Test
+    void cubeCellsFromTheSecondHalfOfTheTableGetBlackNumbers() {
+        for (int column = 0; column < 6; column++) {
+            for (int row = 12; row < 36; row++) {
+                int color = 16 + row + column * 36;
+                assertEquals(0, AppearanceConfigs.labelColor(color), "color " + color);
+            }
         }
     }
 
