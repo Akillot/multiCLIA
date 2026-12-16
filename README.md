@@ -91,9 +91,36 @@ Use `←` `→` to edit a line and `↑` `↓` in the main menu to repeat earlie
 
 ## External Apps
 
-An external app is a folder with a `manifest.json` and a program in any language. MultiCLIA runs it as a separate process and talks to it over [MCP](https://modelcontextprotocol.io) (stdio), so an MCP server that only needs stdio and tools can be an app.
+New features come from outside as [MCP](https://modelcontextprotocol.io) servers, so MultiCLIA itself stays small.
 
-Try the example (needs Python 3):
+### Connect an MCP server
+
+Any MCP server started by a command becomes an app with one line:
+
+```
+apps.add-mcp files npx -y @modelcontextprotocol/server-filesystem ~/Desktop
+files.list_directory ~/Desktop
+```
+
+Its tools become commands right away: they are in `help` and `Tab`. Servers live in `~/.multiclia/mcp.json`, in the same format as Claude Desktop and Cursor, so you can paste the `mcpServers` block from a server's README there and type `apps.reload`:
+
+```json
+{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "..." }
+    }
+  }
+}
+```
+
+An app does not see your environment variables, so put the keys a server needs into `env`. Servers reached by a `url` are not supported yet.
+
+### Write your own app
+
+An app can also be a folder with a `manifest.json` and an MCP server in any language. Try the example (needs Python 3):
 
 ```bash
 mkdir -p ~/.multiclia/apps
@@ -110,9 +137,10 @@ dice.roll 6 3
 | Command | What it does |
 |---------|-------------|
 | `apps` | Open the page for managing apps |
-| `apps.list` | Show installed apps |
+| `apps.list` | Show connected servers and app folders |
+| `apps.add-mcp <id> <command...>` | Connect an MCP server |
 | `apps.reload [id]` | Reload one app or all of them after an edit |
-| `apps.remove <id>` | Move the app folder to `~/.multiclia/trash` |
+| `apps.remove <id>` | Disconnect a server, or move an app folder to `~/.multiclia/trash` |
 
 `manifest.json`:
 
@@ -129,7 +157,7 @@ dice.roll 6 3
 
 `id` must match the folder name. Only `id` and `command` are required. `windowsCommand` is used on Windows when it is given, otherwise `command` is used everywhere. Store the app's data in the folder from the `MULTICLIA_DATA_DIR` environment variable, not next to its code.
 
-> **Security:** an external app is not sandboxed. It runs with your permissions and can read and change your files. MultiCLIA asks before the first run and again when the app's files change. `settings.trust` turns the question off for all apps.
+> **Security:** an external app is not sandboxed. It runs with your permissions and can read and change your files. MultiCLIA asks before the first run and again when the app's files or its entry in `mcp.json` change. A server you connect with `apps.add-mcp` is allowed at once, because you typed its command yourself. `settings.trust` turns the question off for all apps.
 
 ## Project Structure
 
