@@ -20,8 +20,11 @@ import static java.lang.System.out;
 public class AiPage extends Page {
 
     static final String ADD_EXAMPLE = "ai.add claude claude -p";
-    static final int AI_COLOR = 204;
-    static final int CODE_COLOR = 180;
+    static final int TEXT_COLOR = 255;
+    static final int DIM_COLOR = 245;
+    static final int ACCENT_COLOR = 255;
+    static final int CODE_COLOR = 250;
+    static final int ERROR_COLOR = 167;
     private static final String NEW_CHAT = "/new";
 
     private final AiConfig config;
@@ -139,43 +142,67 @@ public class AiPage extends Page {
         Chat chat = new Chat();
         clearTerminal();
         insertControlChars('n', 1);
-        message("Chat with " + getColor(AI_COLOR) + model.name() + getColor(getLayoutColor())
-                        + ". Type " + getColor(getMainColor()) + NEW_CHAT + getColor(getLayoutColor())
-                        + " to start over, press " + getColor(getMainColor()) + "Enter"
-                        + getColor(getLayoutColor()) + " on an empty line to leave.",
-                getLayoutColor(), getDefaultTextAlignment(), 0, out::println);
+        String indent = alignment(getDefaultTextAlignment());
+        String command = model instanceof CommandModel commandModel ? String.join(" ", commandModel.command()) : "";
+        for (String line : banner(model.name(), command, chatWidth(indent))) out.println(indent + line + RESET);
+        out.println(indent + getColor(DIM_COLOR) + " " + NEW_CHAT + " new conversation   ·   Enter on an empty line to leave" + RESET);
 
         while (true) {
             insertControlChars('n', 1);
-            out.print(alignment(getDefaultTextAlignment()) + getColor(getMainColor()) + "> " + getColor(getLayoutColor()));
+            out.print(indent + getColor(DIM_COLOR) + "> " + getColor(TEXT_COLOR));
             String question = readLine().trim();
+            out.print(RESET);
             if (question.isEmpty()) return true;
             if (question.equalsIgnoreCase(NEW_CHAT)) {
                 chat.clear();
-                message("Started a new conversation.", getLayoutColor(), getDefaultTextAlignment(), 0, out::println);
+                out.println(indent + getColor(DIM_COLOR) + "  new conversation" + RESET);
                 continue;
             }
 
-            out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "thinking…");
+            out.print(indent + getColor(DIM_COLOR) + "  thinking…" + RESET);
             out.flush();
             try {
                 String answer = chat.ask(model, question);
                 out.print("\r\033[2K");
-                printAnswer(model.name(), answer);
+                printAnswer(model.name(), answer, indent);
             } catch (IOException e) {
                 out.print("\r\033[2K");
-                message("Error: " + e.getMessage(), getRejectionColor(), getDefaultTextAlignment(), 0, out::println);
+                Markdown.Style style = new Markdown.Style(getColor(ERROR_COLOR), getColor(ERROR_COLOR), getColor(ERROR_COLOR));
+                for (String line : Markdown.render(e.getMessage(), chatWidth(indent), style)) {
+                    out.println(indent + "  " + line + RESET);
+                }
             }
         }
     }
 
-    private static void printAnswer(String name, String answer) {
-        String indent = alignment(getDefaultTextAlignment());
-        out.println(indent + getColor(AI_COLOR) + name + RESET);
-        int width = Math.max(20, contentWidth() - indent.length() - 3);
-        Markdown.Style style = new Markdown.Style(getColor(getLayoutColor()), getColor(AI_COLOR), getColor(CODE_COLOR));
-        for (String line : Markdown.render(answer, width, style)) {
-            out.println(indent + "  " + getColor(getLayoutColor()) + line + RESET);
+    private static int chatWidth(String indent) {
+        return Math.max(30, contentWidth() - indent.length() - 3);
+    }
+
+    static List<String> banner(String name, String command, int width) {
+        String frame = getColor(getLayoutColor());
+        int inner = Math.max(10, width - 2);
+        String title = "─ " + getColor(getMainColor()) + "AI" + frame + " ";
+        List<String> lines = new ArrayList<>();
+        lines.add(frame + "┌" + title + "─".repeat(Math.max(0, inner - 5)) + "┐");
+        lines.add(boxLine(frame, getColor(TEXT_COLOR), name, inner));
+        if (!command.isEmpty()) lines.add(boxLine(frame, getColor(DIM_COLOR), command, inner));
+        lines.add(frame + "└" + "─".repeat(inner) + "┘");
+        return lines;
+    }
+
+    private static String boxLine(String frame, String color, String text, int inner) {
+        int room = inner - 2;
+        String shown = text.length() <= room ? text : text.substring(0, Math.max(0, room - 1)) + "…";
+        return frame + "│ " + color + shown + " ".repeat(room - shown.length()) + frame + " │";
+    }
+
+    private static void printAnswer(String name, String answer, String indent) {
+        out.println();
+        out.println(indent + getColor(ACCENT_COLOR) + Markdown.BOLD + name + RESET);
+        Markdown.Style style = new Markdown.Style(getColor(TEXT_COLOR), getColor(ACCENT_COLOR), getColor(CODE_COLOR));
+        for (String line : Markdown.render(answer, chatWidth(indent), style)) {
+            out.println(indent + "  " + getColor(TEXT_COLOR) + line + RESET);
         }
     }
 
