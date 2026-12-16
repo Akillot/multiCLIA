@@ -77,11 +77,17 @@ public class DisplayManager {
     public static void displayResult(String result) {
         insertControlChars('n', 1);
         if (result.contains("\n")) {
-            out.println(getColor(getLayoutColor()) + result + RESET);
+            out.println(getColor(getLayoutColor()) + indentLines(result, alignment(getDefaultTextAlignment())) + RESET);
             insertControlChars('n', 1);
         } else {
             message(result, getLayoutColor(), getDefaultTextAlignment(), 0, out::println);
         }
+    }
+
+    static String indentLines(String text, String indent) {
+        return text.lines()
+                .map(line -> line.isBlank() ? "" : indent + line)
+                .collect(java.util.stream.Collectors.joining("\n"));
     }
 
     public static void displayError(Exception error) {
