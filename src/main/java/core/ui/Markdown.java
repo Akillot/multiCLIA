@@ -1,4 +1,6 @@
-package tools.ai;
+package core.ui;
+
+import core.ui.configs.AppearanceConfigs;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,7 +13,14 @@ public final class Markdown {
         public static final Style PLAIN = new Style("", "", "");
     }
 
-    static final String BOLD = "\033[1m";
+    public static Style terminalStyle() {
+        String text = AppearanceConfigs.getColor(TEXT_COLOR);
+        return new Style(text, text, AppearanceConfigs.getColor(CODE_COLOR));
+    }
+
+    public static final int TEXT_COLOR = 255;
+    public static final int CODE_COLOR = 250;
+    public static final String BOLD = "\033[1m";
     static final String NOT_BOLD = "\033[22m";
     private static final int BOLD_FLAG = 1;
     private static final int CODE_FLAG = 2;

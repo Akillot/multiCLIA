@@ -45,7 +45,8 @@ public final class AppPage {
                 }
                 default -> {
                     try {
-                        displayResult(runner.run(withAppId(app, input)));
+                        String call = withAppId(app, input);
+                        displayResult(runner.run(call), runner.outputOf(call));
                     } catch (Exception e) {
                         displayError(e);
                     }

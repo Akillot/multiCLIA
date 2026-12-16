@@ -59,6 +59,11 @@ public final class ActionRunner {
         return action.run(bind(app, action, values));
     }
 
+    public Action.Output outputOf(String line) {
+        String call = InputSplitter.splitFirst(line.strip(), 1).words().get(0);
+        return actionOf(appOf(call), call).output();
+    }
+
     private App appOf(String call) {
         String id = call.split("\\.", 2)[0];
         return registry.find(id).orElseThrow(() ->

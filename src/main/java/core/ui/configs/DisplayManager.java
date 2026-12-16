@@ -1,5 +1,8 @@
 package core.ui.configs;
 
+import core.app.Action;
+import core.ui.Markdown;
+
 import core.ui.input.ConsoleInput;
 import core.ui.input.Suggestion;
 import org.jetbrains.annotations.NotNull;
@@ -82,6 +85,24 @@ public class DisplayManager {
         } else {
             message(result, getLayoutColor(), getDefaultTextAlignment(), 0, out::println);
         }
+    }
+
+    public static void displayResult(String result, Action.Output output) {
+        if (output == Action.Output.MARKDOWN) {
+            displayMarkdown(result);
+        } else {
+            displayResult(result);
+        }
+    }
+
+    public static void displayMarkdown(String markdown) {
+        String indent = alignment(getDefaultTextAlignment());
+        int width = Math.max(30, contentWidth() - indent.length() - 3);
+        insertControlChars('n', 1);
+        for (String line : Markdown.render(markdown, width, Markdown.terminalStyle())) {
+            out.println(indent + Markdown.terminalStyle().text() + line + RESET);
+        }
+        insertControlChars('n', 1);
     }
 
     static String indentLines(String text, String indent) {

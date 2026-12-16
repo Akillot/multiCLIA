@@ -35,7 +35,7 @@ public class SearchingManager {
         } else if (ActionRunner.isActionCall(input)) {
             Optional<Command> command = actionRunner.command(input);
             if (command.isEmpty()) {
-                displayResult(actionRunner.run(input));
+                displayResult(actionRunner.run(input), actionRunner.outputOf(input));
             } else if (command.get().run()) {
                 Navigation.get().back();
             }

@@ -6,6 +6,7 @@ import core.app.Command;
 import core.app.Param;
 import core.commands.InputSplitter;
 import core.external.ExternalApps;
+import core.ui.Markdown;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -20,10 +21,8 @@ import static java.lang.System.out;
 public class AiPage extends Page {
 
     static final String ADD_EXAMPLE = "ai.add claude claude -p";
-    static final int TEXT_COLOR = 255;
+    static final int TEXT_COLOR = Markdown.TEXT_COLOR;
     static final int DIM_COLOR = 245;
-    static final int ACCENT_COLOR = 255;
-    static final int CODE_COLOR = 250;
     static final int ERROR_COLOR = 167;
     private static final String NEW_CHAT = "/new";
 
@@ -51,7 +50,8 @@ public class AiPage extends Page {
         return List.of(
                 new Action("ask", "Ask your AI model one question",
                         List.of(Param.rest("prompt", "Your question")),
-                        args -> defaultModel().toChatModel().reply(args.require("prompt"))),
+                        args -> defaultModel().toChatModel().reply(args.require("prompt")),
+                        Action.Output.MARKDOWN),
                 new Action("add", "Connect a model by its command, e.g. " + ADD_EXAMPLE,
                         List.of(Param.required("name", "Name for the model"),
                                 Param.rest("command", "Command that answers a prompt")),
@@ -199,9 +199,8 @@ public class AiPage extends Page {
 
     private static void printAnswer(String name, String answer, String indent) {
         out.println();
-        out.println(indent + getColor(ACCENT_COLOR) + Markdown.BOLD + name + RESET);
-        Markdown.Style style = new Markdown.Style(getColor(TEXT_COLOR), getColor(ACCENT_COLOR), getColor(CODE_COLOR));
-        for (String line : Markdown.render(answer, chatWidth(indent), style)) {
+        out.println(indent + getColor(TEXT_COLOR) + Markdown.BOLD + name + RESET);
+        for (String line : Markdown.render(answer, chatWidth(indent), Markdown.terminalStyle())) {
             out.println(indent + "  " + getColor(TEXT_COLOR) + line + RESET);
         }
     }
