@@ -125,6 +125,23 @@ The command reads your question from standard input and must print the answer, a
 }
 ```
 
+### Let the model use MultiCLIA
+
+A model can run MultiCLIA's own actions, such as `network.ports`, `weather.city` or `crypto.hash`, when you ask it in the chat. MultiCLIA serves them over MCP:
+
+```bash
+java -jar MultiCLIA-jar-with-dependencies.jar --mcp-config > ~/.multiclia/self-mcp.json
+```
+
+Then connect Claude Code so that it may use only these actions, without a shell or your files:
+
+```
+ai.add claude claude -p --mcp-config ~/.multiclia/self-mcp.json --allowedTools mcp__multiclia
+ai.ask which ports are open here, and what is the weather in Prague?
+```
+
+Only safe built-in actions are served: `apps.*`, `ai.*` and external apps are not. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
+
 | Command | What it does |
 |---------|-------------|
 | `ai` | Open the chat page |
