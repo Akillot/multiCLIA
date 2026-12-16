@@ -42,7 +42,7 @@ public final class OneShot {
         PrintStream screen = System.out;
         System.setOut(err);
         try {
-            String result = runner.run(line);
+            String result = runner.run(args);
             if (!result.isEmpty()) out.println(result);
             return OK;
         } catch (Exception e) {
