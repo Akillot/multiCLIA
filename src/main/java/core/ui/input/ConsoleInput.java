@@ -42,10 +42,12 @@ public final class ConsoleInput {
     private static LineReader pageReader;
     private static LineReader textReader;
     private static final LineCompletion COMPLETION = new LineCompletion();
+    private static final java.util.logging.Logger JLINE_LOG = java.util.logging.Logger.getLogger("org.jline");
 
     private ConsoleInput() {}
 
     public static synchronized void enableLineEditing() {
+        JLINE_LOG.setLevel(java.util.logging.Level.SEVERE);
         WindowsConsole.prepare();
         if (terminal != null || System.console() == null) return;
         try {

@@ -14,6 +14,14 @@ public final class ModelText {
         return text == null ? "" : THINK_SWITCH.matcher(text).replaceAll("");
     }
 
+    public static String jsonObject(String reply) {
+        String text = reply == null ? "" : reply.strip();
+        if (text.startsWith("{")) return text;
+        int start = text.indexOf('{');
+        int end = text.lastIndexOf('}');
+        return start >= 0 && end > start ? text.substring(start, end + 1) : text;
+    }
+
     public static List<String> cleanArgs(List<String> args) {
         List<String> cleaned = new ArrayList<>();
         for (String arg : args) cleaned.add(clean(arg));

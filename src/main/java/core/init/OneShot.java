@@ -21,7 +21,13 @@ public final class OneShot {
                    multiclia --mcp-config         print the MCP config for an AI tool
             Example: multiclia crypto.hash "some text\"""";
 
+    private static volatile boolean running;
+
     private OneShot() {}
+
+    public static boolean running() {
+        return running;
+    }
 
     static int run(List<String> args, ActionRunner runner, PrintStream out, PrintStream err) {
         String first = args.get(0);
@@ -43,6 +49,7 @@ public final class OneShot {
 
         PrintStream screen = System.out;
         System.setOut(err);
+        running = true;
         try {
             String result = runner.run(args);
             if (!result.isEmpty()) out.println(result);
@@ -51,6 +58,7 @@ public final class OneShot {
             err.println(e.getMessage() == null ? e.toString() : e.getMessage());
             return FAILED;
         } finally {
+            running = false;
             System.setOut(screen);
         }
     }

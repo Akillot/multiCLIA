@@ -28,16 +28,25 @@ public record ActionCatalog(List<Entry> entries) {
     }
 
     private static final Set<String> SKIPPED_APPS = Set.of("ai", "apps", "help", "info", "support", "clear", "home", "quit");
-    private static final Set<String> SETTINGS_KEPT = Set.of("memory", "cpu", "java");
+    private static final Set<String> SETTINGS_KEPT = Set.of("memory", "cpu", "java", "appearance", "color", "arrow", "reset-appearance");
 
     public ActionCatalog {
         entries = List.copyOf(entries);
     }
 
     public static ActionCatalog of(AppRegistry registry) {
+        return of(registry, true);
+    }
+
+    public static ActionCatalog builtIn(AppRegistry registry) {
+        return of(registry, false);
+    }
+
+    private static ActionCatalog of(AppRegistry registry, boolean withExternalApps) {
         List<Entry> entries = new ArrayList<>();
         for (App app : registry.all()) {
             if (SKIPPED_APPS.contains(app.id())) continue;
+            if (!withExternalApps && app instanceof core.external.ExternalApp) continue;
             for (Action action : app.actions()) {
                 if (app.id().equals("settings") && !SETTINGS_KEPT.contains(action.name())) continue;
                 entries.add(new Entry(app.id() + "." + action.name(), ActionRunner.usage(app, action),

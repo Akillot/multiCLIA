@@ -8,6 +8,10 @@ import core.agent.ActionCatalog;
 
 import core.agent.DoTask;
 import core.agent.StepLoop;
+import core.agent.TextChat;
+import core.init.OneShot;
+import core.ui.Spinner;
+import core.ui.input.Suggestion;
 import core.commands.ActionRunner;
 import core.commands.CommandHandler;
 import core.commands.InputSplitter;
@@ -33,6 +37,9 @@ public class AiPage extends Page {
     static final int TEXT_COLOR = Markdown.TEXT_COLOR;
     static final int DIM_COLOR = 245;
     static final int ERROR_COLOR = 167;
+    static final int AGENT_ANSWER_COLOR = 252;
+    static final String LOCAL_EXAMPLE_MODEL = "qwen3:8b";
+    static final String LOCAL_EXAMPLE_ENDPOINT = "http://localhost:11434";
     private static final String NEW_CHAT = "/new";
     static final java.time.Duration PLAN_TIMEOUT = java.time.Duration.ofSeconds(120);
 
@@ -52,19 +59,17 @@ public class AiPage extends Page {
         return List.of(
                 new Command("ask", "Chat with your AI model", this::runChat),
                 Command.of("list", "Connected models", () -> show(this::list)),
-                Command.of("use", "Choose the model to chat with", this::askWhichToUse));
+                Command.of("change", "Switch the model in use, Tab lists your models", this::chooseModel),
+                Command.of("add", "Connect a model: a local one or a command like claude -p", this::askWhatToAdd));
     }
 
     @Override
     public List<Action> actions() {
         return List.of(
-                new Action("ask", "Ask your AI model one question",
-                        List.of(Param.rest("prompt", "Your question")),
-                        args -> defaultModel().toChatModel().reply(args.require("prompt")),
+                new Action("ask", "Ask your AI model, or give it a task: it answers, or uses MultiCLIA apps and asks before changing anything",
+                        List.of(Param.rest("prompt", "Your question or task")),
+                        args -> ask(args.require("prompt")),
                         Action.Output.MARKDOWN),
-                new Action("do", "Let your local model do a task with several apps, e.g. do find the weather where my IP is and note it",
-                        List.of(Param.rest("task", "What to do, in your own words")),
-                        args -> doTask(args.require("task"))),
                 new Action("add", "Connect a model by its command, e.g. " + ADD_EXAMPLE + ", or a local one: " + ENDPOINT_EXAMPLE,
                         List.of(Param.required("name", "Name for the model"),
                                 Param.rest("command", "Command that answers a prompt")),
@@ -101,15 +106,17 @@ public class AiPage extends Page {
         return AiConfig.Model.atEndpoint(name, endpoint, words.get(3), AiConfig.DEFAULT_TIMEOUT);
     }
 
-    String doTask(String task) throws IOException {
+    String ask(String task) throws IOException {
         AiConfig.Model model = defaultModel();
-        if (!model.atEndpoint()) {
-            throw new IllegalStateException("ai.do needs a local model reached by an endpoint, '" + model.name()
-                    + "' is started by a command. Connect one: " + ENDPOINT_EXAMPLE + ", then ai.use local");
-        }
-        ChatEndpoint endpoint = (ChatEndpoint) model.toChatModel();
-        core.agent.Chat chat = (messages, schema) -> endpoint.reply(messages.stream()
-                .map(message -> new ChatEndpoint.Message(message.role(), message.content())).toList(), schema, false, PLAN_TIMEOUT);
+        boolean terminal = System.console() != null;
+        boolean menu = terminal && !OneShot.running();
+        String indent = menu ? alignment(getDefaultTextAlignment()) : "";
+        core.agent.Chat base = chatFor(model.toChatModel());
+        core.agent.Chat chat = (messages, schema) -> {
+            try (Spinner ignored = Spinner.start(System.out, indent + "  " + getColor(DIM_COLOR), "Thinking" + RESET, terminal)) {
+                return base.reply(messages, schema);
+            }
+        };
         ActionRunner runner = new ActionRunner(CommandHandler.registry());
         StepLoop.Executor executor = (action, args) -> {
             List<String> words = new ArrayList<>();
@@ -125,18 +132,75 @@ public class AiPage extends Page {
 
             @Override
             public void show(String text) {
-                out.println(text);
+                String color = menu ? getColor(DIM_COLOR) : "";
+                text.lines().forEach(line -> out.println(indent + color + line + (menu ? RESET : "")));
             }
 
             @Override
             public Optional<String> ask(String prompt) {
                 List<String> lines = prompt.lines().toList();
-                lines.subList(0, lines.size() - 1).forEach(out::println);
-                out.print(lines.get(lines.size() - 1));
+                lines.subList(0, lines.size() - 1).forEach(line -> out.println(indent + line));
+                out.print(indent + lines.get(lines.size() - 1));
                 return ConsoleInput.readText();
             }
         };
-        return new DoTask(chat, ActionCatalog.of(CommandHandler.registry()), executor, console).run(task);
+        DoTask.Report report = new DoTask(chat, ActionCatalog.of(CommandHandler.registry()), executor, console).report(task);
+        if (!menu) return report.text();
+        String color = getColor(report.finished() ? AGENT_ANSWER_COLOR : ERROR_COLOR);
+        Markdown.Style style = new Markdown.Style(color, color + Markdown.BOLD, getColor(Markdown.CODE_COLOR));
+        List<String> answer = Markdown.render(report.headline().strip(), chatWidth(indent), style);
+        String stepsColor = getColor(getLayoutColor());
+        int stepLines = report.steps().isEmpty() ? 0 : (int) report.steps().lines().count();
+        List<String> block = answerBlock(report.steps(), answer);
+        for (int i = 0; i < block.size(); i++) {
+            String line = block.get(i);
+            boolean isStep = i >= 1 && i <= stepLines;
+            out.println(line.isEmpty() ? "" : indent + (isStep ? stepsColor : color) + line + RESET);
+        }
+        return "";
+    }
+
+    static List<String> answerBlock(String steps, List<String> answer) {
+        List<String> block = new ArrayList<>();
+        block.add("");
+        if (!steps.isEmpty()) {
+            block.addAll(steps.lines().map(String::stripTrailing).toList());
+            block.add("");
+        }
+        List<String> lines = new ArrayList<>(answer.stream()
+                .map(line -> Markdown.visibleLength(line) == 0 ? "" : line).toList());
+        while (!lines.isEmpty() && lines.get(0).isEmpty()) lines.remove(0);
+        while (!lines.isEmpty() && lines.get(lines.size() - 1).isEmpty()) lines.remove(lines.size() - 1);
+        block.addAll(lines);
+        block.add("");
+        return block;
+    }
+
+    public static void warmUpInBackground() {
+        Thread thread = new Thread(() -> {
+            try {
+                AiConfig.Loaded loaded = new AiConfig(ExternalApps.defaultHome().resolve(AiConfig.FILE_NAME)).read();
+                Optional<AiConfig.Model> model = loaded.defaultModel().filter(AiConfig.Model::atEndpoint);
+                if (model.isEmpty()) return;
+                ((ChatEndpoint) model.get().toChatModel()).warmUp(warmUpMessages());
+            } catch (Exception ignored) {
+            }
+        }, "ai-warm-up");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    static List<ChatEndpoint.Message> warmUpMessages() {
+        String system = StepLoop.systemPrompt(ActionCatalog.builtIn(CommandHandler.registry()));
+        return List.of(ChatEndpoint.Message.system(system), ChatEndpoint.Message.user("hi"));
+    }
+
+    static core.agent.Chat chatFor(ChatModel model) {
+        if (model instanceof ChatEndpoint endpoint) {
+            return (messages, schema) -> endpoint.reply(messages.stream()
+                    .map(message -> new ChatEndpoint.Message(message.role(), message.content())).toList(), schema, false, PLAN_TIMEOUT);
+        }
+        return TextChat.of(model::reply);
     }
 
     String use(String name) throws IOException {
@@ -228,14 +292,13 @@ public class AiPage extends Page {
                 continue;
             }
 
-            out.print(indent + getColor(DIM_COLOR) + "  thinking…" + RESET);
-            out.flush();
             try {
-                String answer = chat.ask(model, question);
-                out.print("\r\033[2K");
+                String answer;
+                try (Spinner ignored = Spinner.start(System.out, indent + "  " + getColor(DIM_COLOR), "Thinking" + RESET, true)) {
+                    answer = chat.ask(model, question);
+                }
                 printAnswer(model.name(), answer, indent);
             } catch (IOException e) {
-                out.print("\r\033[2K");
                 Markdown.Style style = new Markdown.Style(getColor(ERROR_COLOR), getColor(ERROR_COLOR), getColor(ERROR_COLOR));
                 for (String line : Markdown.render(e.getMessage(), chatWidth(indent), style)) {
                     out.println(indent + "  " + line + RESET);
@@ -274,12 +337,62 @@ public class AiPage extends Page {
         }
     }
 
-    private boolean askWhichToUse() {
-        show(this::list);
-        out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Model to use [Enter to keep]: ");
+    private void askWhatToAdd() {
+        String indent = alignment(getDefaultTextAlignment());
+        String layout = getColor(getLayoutColor());
+        String main = getColor(getMainColor());
+        out.print(indent + layout + "Local model through Ollama? [" + main + "Y" + layout + "/n]: ");
+        String local = readLine().trim().toLowerCase(java.util.Locale.ROOT);
+        boolean isLocal = local.isEmpty() || local.startsWith("y") || local.startsWith("д");
+        List<String> words;
+        String suggested;
+        if (isLocal) {
+            out.print(indent + layout + "Model [Enter for " + main + LOCAL_EXAMPLE_MODEL + layout + "]: ");
+            String remote = readLine().trim();
+            if (remote.isEmpty()) remote = LOCAL_EXAMPLE_MODEL;
+            out.print(indent + layout + "Server [Enter for " + main + LOCAL_EXAMPLE_ENDPOINT + layout + "]: ");
+            String endpoint = readLine().trim();
+            if (endpoint.isEmpty()) endpoint = LOCAL_EXAMPLE_ENDPOINT;
+            words = List.of("--endpoint", endpoint, "--model", remote);
+            suggested = remote.contains(":") ? remote.substring(0, remote.indexOf(':')) : remote;
+        } else {
+            out.print(indent + layout + "Command that answers a prompt, e.g. " + main + "claude -p" + layout + ": ");
+            String command = readLine().trim();
+            if (command.isEmpty()) return;
+            words = InputSplitter.split(command);
+            suggested = words.get(0);
+        }
+        out.print(indent + layout + "Name [Enter for " + main + suggested + layout + "]: ");
         String name = readLine().trim();
+        String chosen = name.isEmpty() ? suggested : name;
+        show(() -> add(chosen, words));
+    }
+
+    static List<Suggestion> modelChoices(AiConfig.Loaded loaded) {
+        String inUse = loaded.defaultModel().map(AiConfig.Model::name).orElse("");
+        return loaded.models().stream()
+                .map(model -> new Suggestion(model.name(),
+                        model.describe() + (model.name().equals(inUse) ? "  (in use)" : ""), false))
+                .toList();
+    }
+
+    private void chooseModel() {
+        List<Suggestion> choices;
+        try {
+            choices = modelChoices(config.read());
+        } catch (IOException e) {
+            displayError(e);
+            return;
+        }
+        if (choices.isEmpty()) {
+            displayResult(noModelYet());
+            return;
+        }
+        String layout = getColor(getLayoutColor());
+        out.print(alignment(getDefaultTextAlignment()) + layout + "Model [" + getColor(getMainColor()) + "Tab" + layout
+                + " to list, Enter to keep]: ");
+        String name = readPageCommand(choices).trim();
         if (!name.isEmpty()) show(() -> use(name));
-        return false;
     }
 
     private interface Step {

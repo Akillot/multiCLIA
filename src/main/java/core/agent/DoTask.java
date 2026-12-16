@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public final class DoTask {
 
-    static final int SHOWN_OUTPUT = 600;
+    static final int SHOWN_LINES = 40;
 
     public interface Console {
         boolean interactive();
@@ -30,18 +30,35 @@ public final class DoTask {
         this.console = console;
     }
 
+    public record Report(String headline, boolean finished, String steps) {
+
+        public String text() {
+            return steps.isEmpty() ? headline : headline + "\n\n" + steps;
+        }
+    }
+
     public String run(String goal) throws IOException {
+        return report(goal).text();
+    }
+
+    public Report report(String goal) throws IOException {
         int[] number = {0};
+        boolean[] confirmed = {false};
         StepLoop.Gate gate = (action, args) -> {
             if (!console.interactive()) return false;
             String answer = console.ask("  " + (number[0] + 1) + ". " + call(action, args) + "  ⚠ changes things. Run it? [y/N] ")
                     .orElse("n").strip().toLowerCase(Locale.ROOT);
-            return answer.startsWith("y") || answer.startsWith("д");
+            confirmed[0] = answer.startsWith("y") || answer.startsWith("д");
+            return confirmed[0];
         };
         StepLoop.Listener listener = new StepLoop.Listener() {
             @Override
             public void started(String action, List<String> args) {
                 number[0]++;
+                if (confirmed[0]) {
+                    confirmed[0] = false;
+                    return;
+                }
                 console.show("  " + number[0] + ". " + call(action, args));
             }
 
@@ -50,33 +67,36 @@ public final class DoTask {
                 if (!step.ok()) console.show("     failed: " + step.output());
             }
         };
-        console.show("Working on it…");
         StepLoop.Outcome outcome = new StepLoop(chat, catalog, executor, gate, listener).run(goal);
         return report(outcome, console.interactive());
     }
 
-    static String report(StepLoop.Outcome outcome, boolean interactive) {
-        List<String> lines = new ArrayList<>();
+    static Report report(StepLoop.Outcome outcome, boolean interactive) {
+        String headline;
         if (outcome.finished()) {
-            lines.add(outcome.summary().isBlank() ? "Done." : outcome.summary());
+            headline = outcome.summary().isBlank() ? "Done." : outcome.summary();
         } else {
-            lines.add("Not finished: " + outcome.note());
+            headline = "Not finished: " + outcome.note();
             if (!interactive && outcome.note().contains("was not allowed")) {
-                lines.add("Steps that change things run only after you confirm them, so start ai.do in a terminal");
+                headline += "\nSteps that change things run only after you confirm them, so start ai.do in a terminal";
             }
         }
+        List<String> lines = new ArrayList<>();
         List<StepLoop.Step> done = outcome.succeeded();
         if (!done.isEmpty()) {
-            lines.add("");
             for (int i = 0; i < done.size(); i++) {
                 StepLoop.Step step = done.get(i);
                 lines.add((i + 1) + ". " + call(step.action(), step.args()));
                 String output = step.output().strip();
-                if (output.length() > SHOWN_OUTPUT) output = output.substring(0, SHOWN_OUTPUT) + " …";
+                List<String> outputLines = output.lines().toList();
+                if (outputLines.size() > SHOWN_LINES) {
+                    output = String.join("\n", outputLines.subList(0, SHOWN_LINES))
+                            + "\n… " + (outputLines.size() - SHOWN_LINES) + " more lines";
+                }
                 if (!output.isEmpty()) lines.add("   " + output.replace("\n", "\n   "));
             }
         }
-        return String.join("\n", lines);
+        return new Report(headline, outcome.finished(), String.join("\n", lines));
     }
 
     static String call(String action, List<String> args) {

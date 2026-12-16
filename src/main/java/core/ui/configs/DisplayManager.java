@@ -88,6 +88,7 @@ public class DisplayManager {
     }
 
     public static void displayResult(String result, Action.Output output) {
+        if (result.isEmpty()) return;
         if (output == Action.Output.MARKDOWN) {
             displayMarkdown(result);
         } else {

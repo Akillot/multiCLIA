@@ -197,14 +197,14 @@ public final class Markdown {
             for (int c = 0; c < row.size(); c++) {
                 String name = c < header.size() ? header.get(c).plain() : "";
                 String prefix = c == 0 ? style.accent() + "• " : "  ";
-                prefix += style.accent() + BOLD + name + NOT_BOLD + style.text() + ": ";
+                prefix += name.isBlank() ? style.text() : style.accent() + BOLD + name + NOT_BOLD + style.text() + ": ";
                 out.addAll(wrap(row.get(c), width, prefix, "    ", style, 0));
             }
         }
         return out;
     }
 
-    static int visibleLength(String text) {
+    public static int visibleLength(String text) {
         return text.replaceAll("\033\\[[0-9;]*m", "").length();
     }
 }

@@ -30,6 +30,7 @@ public class AppLauncher {
         if (args.length > 0) {
             System.exit(runOnce(List.of(args)));
         }
+        tools.ai.AiPage.warmUpInBackground();
         clearScreen();
         insertControlChars('n',1);
         MenuPage.displayMenu();
