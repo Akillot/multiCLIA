@@ -44,4 +44,14 @@ public final class Platform {
         command.addAll(words);
         return command;
     }
+
+    public static List<String> launch(List<String> command) {
+        return launch(command, WINDOWS);
+    }
+
+    static List<String> launch(List<String> command, boolean windows) {
+        String program = command.get(0);
+        boolean bare = !program.contains("/") && !program.contains("\\") && !program.contains(".");
+        return windows && bare ? shell(command, true) : List.copyOf(command);
+    }
 }

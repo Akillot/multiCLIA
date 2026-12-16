@@ -29,8 +29,29 @@ public final class ExternalApp implements App, AutoCloseable {
             "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE",
             "USERPROFILE", "USERNAME", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "PATHEXT", "SYSTEMROOT", "COMSPEC");
 
+    public interface Fingerprint {
+        String get() throws IOException;
+    }
+
+    public record Origin(String trustKey, String where, Path workDir, Map<String, String> env,
+                         Fingerprint fingerprint, boolean fromConfig) {
+
+        public Origin {
+            env = Map.copyOf(env);
+        }
+
+        static Origin folder(String id, Path folder) {
+            return new Origin(id, "folder " + folder, folder, Map.of(), () -> TrustStore.fingerprint(folder), false);
+        }
+
+        static Origin config(McpConfig.Server server, Path configFile, Path dataDir) {
+            return new Origin("mcp:" + server.id(), configFile.toString(), dataDir, server.env(),
+                    server::fingerprint, true);
+        }
+    }
+
     private final AppManifest manifest;
-    private final Path appDir;
+    private final Origin origin;
     private final Path dataDir;
     private final TrustStore trustStore;
     private final AppUi ui;
@@ -38,9 +59,9 @@ public final class ExternalApp implements App, AutoCloseable {
     private volatile McpClient client;
     private List<Action> actions = List.of();
 
-    public ExternalApp(AppManifest manifest, Path appDir, Path dataDir, TrustStore trustStore, AppUi ui) {
+    public ExternalApp(AppManifest manifest, Origin origin, Path dataDir, TrustStore trustStore, AppUi ui) {
         this.manifest = manifest;
-        this.appDir = appDir;
+        this.origin = origin;
         this.dataDir = dataDir;
         this.trustStore = trustStore;
         this.ui = ui;
@@ -52,6 +73,10 @@ public final class ExternalApp implements App, AutoCloseable {
 
     public String version() {
         return manifest.version();
+    }
+
+    public boolean isFromConfig() {
+        return origin.fromConfig();
     }
 
     public synchronized boolean isRunning() {
@@ -101,14 +126,14 @@ public final class ExternalApp implements App, AutoCloseable {
     }
 
     private void requireTrust() throws IOException {
-        String fingerprint = TrustStore.fingerprint(appDir);
-        TrustStore.Status status = trustStore.status(id(), fingerprint);
+        String fingerprint = origin.fingerprint().get();
+        TrustStore.Status status = trustStore.status(origin.trustKey(), fingerprint);
         if (status == TrustStore.Status.TRUSTED) return;
 
-        if (!ui.allow(manifest, appDir, status == TrustStore.Status.CHANGED)) {
+        if (!ui.allow(manifest, origin.where(), status == TrustStore.Status.CHANGED)) {
             throw new IllegalStateException("App '" + id() + "' was not started: you did not allow it");
         }
-        trustStore.trust(id(), fingerprint);
+        trustStore.trust(origin.trustKey(), fingerprint);
     }
 
     static boolean isPassed(String variable) {
@@ -118,12 +143,13 @@ public final class ExternalApp implements App, AutoCloseable {
     private ProcessBuilder processBuilder() {
         List<String> command = new ArrayList<>(manifest.command());
         if (command.get(0).startsWith("./")) {
-            command.set(0, appDir.resolve(command.get(0)).normalize().toString());
+            command.set(0, origin.workDir().resolve(command.get(0)).normalize().toString());
         }
 
-        ProcessBuilder builder = new ProcessBuilder(command).directory(appDir.toFile());
+        ProcessBuilder builder = new ProcessBuilder(command).directory(origin.workDir().toFile());
         Map<String, String> environment = builder.environment();
         environment.keySet().removeIf(name -> !isPassed(name));
+        environment.putAll(origin.env());
         environment.put("MULTICLIA_DATA_DIR", dataDir.toString());
         environment.put("PYTHONDONTWRITEBYTECODE", "1");
         return builder;

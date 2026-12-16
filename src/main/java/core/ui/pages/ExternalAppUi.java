@@ -4,7 +4,6 @@ import core.external.AppManifest;
 import core.external.AppUi;
 import core.external.ExternalApp;
 
-import java.nio.file.Path;
 import java.util.Locale;
 
 import static core.ui.configs.AppearanceConfigs.*;
@@ -15,13 +14,13 @@ import static java.lang.System.out;
 public final class ExternalAppUi implements AppUi {
 
     @Override
-    public boolean allow(AppManifest manifest, Path appDir, boolean changed) {
+    public boolean allow(AppManifest manifest, String from, boolean changed) {
         insertControlChars('n', 1);
         line(changed
-                ? "Files of the app " + highlight(manifest.id()) + " have changed since you allowed it."
+                ? "App " + highlight(manifest.id()) + " has changed since you allowed it."
                 : "App " + highlight(manifest.id()) + " wants to run for the first time.");
-        line("Name:    " + manifest.name() + " " + manifest.version());
-        line("Folder:  " + appDir);
+        line("Name:    " + (manifest.name() + " " + manifest.version()).strip());
+        line("From:    " + from);
         line("Command: " + String.join(" ", manifest.command()));
         line("It will run with your permissions and can read and change your files.");
         out.print(alignment(getDefaultTextAlignment()) + getColor(getLayoutColor()) + "Allow? [y/N]: ");
@@ -42,7 +41,7 @@ public final class ExternalAppUi implements AppUi {
     }
 
     private static String title(AppManifest manifest) {
-        return highlight(manifest.name() + " " + manifest.version())
+        return highlight((manifest.name() + " " + manifest.version()).strip())
                 + (manifest.description().isEmpty() ? "" : " - " + manifest.description());
     }
 
