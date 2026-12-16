@@ -45,4 +45,21 @@ public class QrCodeGenerator {
             insertControlChars('n', 1);
         }
     }
+
+    public static String textQr(String data) throws WriterException {
+        if (data == null || data.isBlank()) throw new IllegalArgumentException("Give a text or link for the QR code");
+        java.util.Map<com.google.zxing.EncodeHintType, Object> hints = java.util.Map.of(com.google.zxing.EncodeHintType.MARGIN, 1,
+                com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8");
+        BitMatrix matrix = new MultiFormatWriter().encode(data, BarcodeFormat.QR_CODE, 0, 0, hints);
+        StringBuilder text = new StringBuilder();
+        for (int y = 0; y < matrix.getHeight(); y += 2) {
+            for (int x = 0; x < matrix.getWidth(); x++) {
+                boolean top = !matrix.get(x, y);
+                boolean bottom = y + 1 < matrix.getHeight() && !matrix.get(x, y + 1);
+                text.append(top && bottom ? '█' : top ? '▀' : bottom ? '▄' : ' ');
+            }
+            text.append('\n');
+        }
+        return text.toString().stripTrailing();
+    }
 }

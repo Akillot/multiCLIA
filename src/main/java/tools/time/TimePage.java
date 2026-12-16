@@ -39,14 +39,20 @@ public class TimePage extends Page {
 
     @Override
     public List<Action> actions() {
-        return List.of(new Action(
+        return List.of(
+                new Action(
                 "now",
                 "Current time, local or in a time zone",
                 List.of(Param.optional("zone", "Time zone, e.g. Europe/Paris")),
                 args -> args.get("zone")
                         .map(TimeService::nowIn)
                         .orElseGet(TimeService::now)
-                        .format(TimeService.ZONED_FORMAT)));
+                        .format(TimeService.ZONED_FORMAT)),
+                new Action("calendar", "Calendar of a month, today in [brackets]",
+                        List.of(Param.optional("month", "Month like 2026-12, this month by default")),
+                        args -> TimeService.calendar(
+                                args.get("month").map(TimeService::month).orElseGet(java.time.YearMonth::now),
+                                java.time.LocalDate.now())));
     }
 
 

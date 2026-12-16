@@ -1,7 +1,9 @@
 package tools.qr;
 
 import core.Page;
+import core.app.Action;
 import core.app.Command;
+import core.app.Param;
 
 import java.util.List;
 
@@ -37,6 +39,13 @@ public class QrPage extends Page {
                     displayCurrentSettings();
                     insertControlChars('n', 1);
                 }));
+    }
+
+    @Override
+    public List<Action> actions() {
+        return List.of(new Action("make", "QR code of a text or link, drawn with text blocks",
+                List.of(Param.rest("text", "Text or link to put in the QR code")),
+                args -> QrCodeGenerator.textQr(args.require("text"))));
     }
 
     public static Path SAVE_DIRECTORY = Paths.get("saved_qr_codes");

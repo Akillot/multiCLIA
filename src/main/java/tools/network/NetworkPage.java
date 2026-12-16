@@ -4,6 +4,9 @@ import core.Page;
 import core.Platform;
 import core.app.Action;
 import core.app.Command;
+import core.app.Param;
+import core.ProcessText;
+import java.time.Duration;
 
 import java.util.List;
 import org.jetbrains.annotations.NotNull;
@@ -47,10 +50,26 @@ public class NetworkPage extends Page {
     @Override
     public List<Action> actions() {
         return List.of(
+                new Action("ip", "Local and public IP address and its approximate location", List.of(),
+                        args -> IpLocation.report(InetAddress.getLocalHost().getHostAddress(), IpLocation.lookupWithIp())),
                 new Action("ports", "Open TCP ports of this computer", List.of(),
-                        args -> PortScanner.describe(PortScanner.scanThisComputer())));
+                        args -> PortScanner.describe(PortScanner.scanThisComputer())),
+                new Action("ping", "Ping a host 4 times", List.of(HOST),
+                        args -> ProcessText.run(Platform.ping(ProcessText.requireHost(args.require("host"))), Duration.ofSeconds(30))),
+                new Action("trace", "Trace the route to a host", List.of(HOST),
+                        args -> ProcessText.run(Platform.traceRoute(ProcessText.requireHost(args.require("host"))), Duration.ofSeconds(90))),
+                new Action("dns", "Look up the DNS records of a host", List.of(HOST),
+                        args -> ProcessText.run(List.of("nslookup", ProcessText.requireHost(args.require("host"))), Duration.ofSeconds(30))),
+                new Action("interfaces", "Network interfaces of this computer", List.of(),
+                        args -> NetworkInfo.interfaces()),
+                new Action("stats", "Open network connections (netstat)", List.of(),
+                        args -> ProcessText.run(List.of("netstat", "-an"), Duration.ofSeconds(30))),
+                new Action("http", "Send a GET request and show the answer",
+                        List.of(Param.required("url", "Full address, e.g. https://example.com")),
+                        args -> NetworkInfo.get(args.require("url"))));
     }
 
+    private static final Param HOST = Param.required("host", "Host name or address, e.g. example.com");
 
     private static final String[] NETWORK_ASCII_LOGO = {
             "╔══════════════════════════════════════════════════════════════════╗",

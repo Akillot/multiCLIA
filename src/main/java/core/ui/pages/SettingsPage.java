@@ -2,6 +2,7 @@ package core.ui.pages;
 
 import com.sun.management.OperatingSystemMXBean;
 import core.Page;
+import core.app.Action;
 import core.app.Command;
 import core.ui.configs.AppearanceConfigs;
 import core.commands.CommandHandler;
@@ -48,6 +49,42 @@ public class SettingsPage extends Page {
                 Command.of("trust", "Turn asking before running new apps off or on", SettingsPage::switchTrustAll),
                 Command.of("appearance", "Current colors and layout", SettingsPage::displayDesignInfo),
                 Command.of("customize", "Change colors and layout", SettingsPage::changeDesign));
+    }
+
+    @Override
+    public List<Action> actions() {
+        return List.of(
+                new Action("memory", "Memory and disk space of this computer", List.of(), args -> memoryReport()),
+                new Action("cpu", "Processor cores and load", List.of(), args -> cpuReport()),
+                new Action("java", "Java version and the operating system", List.of(), args -> javaReport()));
+    }
+
+    static String memoryReport() {
+        OperatingSystemMXBean osBean = (OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+        long total = osBean.getTotalMemorySize();
+        long free = osBean.getFreeMemorySize();
+        List<String> lines = new ArrayList<>();
+        lines.add("Memory: " + formatMemory(total - free) + " used of " + formatMemory(total));
+        for (File root : File.listRoots()) {
+            if (root.getTotalSpace() == 0) continue;
+            lines.add(diskName(root.getPath()) + ": " + formatMemory(root.getUsableSpace()) + " free of " + formatMemory(root.getTotalSpace()));
+        }
+        return String.join("\n", lines);
+    }
+
+    static String cpuReport() {
+        OperatingSystemMXBean osBean = (OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+        double[] load = measureCpuLoad(osBean, 500);
+        return "Cores: " + Runtime.getRuntime().availableProcessors() + "\n"
+                + "System load: " + formatLoad(load[0]) + "\n"
+                + "MultiCLIA load: " + formatLoad(load[1]);
+    }
+
+    static String javaReport() {
+        return "Java: " + System.getProperty("java.version") + " (" + System.getProperty("java.vendor") + ")\n"
+                + "JVM: " + System.getProperty("java.vm.name") + " " + System.getProperty("java.vm.version") + "\n"
+                + "System: " + System.getProperty("os.name") + " " + System.getProperty("os.version")
+                + " " + System.getProperty("os.arch");
     }
 
 

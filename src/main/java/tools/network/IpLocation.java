@@ -14,14 +14,32 @@ record IpLocation(String city, String region, String country) {
     private static final OkHttpClient CLIENT = new OkHttpClient();
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
+    record Found(String publicIp, IpLocation location) {}
+
     static IpLocation lookup() throws IOException {
+        return parse(fetch());
+    }
+
+    static Found lookupWithIp() throws IOException {
+        String json = fetch();
+        return new Found(MAPPER.readTree(json).path("query").asText(), parse(json));
+    }
+
+    private static String fetch() throws IOException {
         Request request = new Request.Builder().url(URL).build();
         try (Response response = CLIENT.newCall(request).execute()) {
             if (!response.isSuccessful() || response.body() == null) {
                 throw new IOException("Location service answered with HTTP " + response.code());
             }
-            return parse(response.body().string());
+            return response.body().string();
         }
+    }
+
+    static String report(String localIp, Found found) {
+        return "Local IP: " + localIp + "\n"
+                + "Public IP: " + found.publicIp() + "\n"
+                + "Location: " + found.location().describe()
+                + " (where the internet provider is, not always where you are)";
     }
 
     static IpLocation parse(String json) throws IOException {
