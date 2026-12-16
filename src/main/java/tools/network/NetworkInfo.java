@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-final class NetworkInfo {
+public final class NetworkInfo {
 
     static final int MAX_BODY = 8_000;
     static final int HTTP_TIMEOUT_MILLIS = 10_000;
@@ -44,7 +44,7 @@ final class NetworkInfo {
         return text.toString();
     }
 
-    static URI requireWebAddress(String url) {
+    public static URI requireWebAddress(String url) {
         URI uri;
         try {
             uri = URI.create(url.strip());

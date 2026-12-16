@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -15,6 +16,44 @@ public final class ProcessText {
     private static final Pattern HOST = Pattern.compile("[A-Za-z0-9:][A-Za-z0-9.:_-]*");
 
     private ProcessText() {}
+
+    public record Captured(int exitCode, byte[] output, String errors) {}
+
+    public static Captured capture(List<String> command, byte[] input, Map<String, String> environment, Duration timeout)
+            throws IOException, InterruptedException {
+        Process process;
+        try {
+            ProcessBuilder builder = new ProcessBuilder(command);
+            builder.environment().putAll(environment);
+            process = builder.start();
+        } catch (IOException e) {
+            throw new IOException("Cannot start '" + command.get(0) + "'. Is it installed?", e);
+        }
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+        Thread outReader = new Thread(() -> copy(process.getInputStream(), output), "process-out");
+        Thread errReader = new Thread(() -> copy(process.getErrorStream(), errors), "process-err");
+        outReader.setDaemon(true);
+        errReader.setDaemon(true);
+        outReader.start();
+        errReader.start();
+        try (var stdin = process.getOutputStream()) {
+            if (input != null) stdin.write(input);
+        } catch (IOException ignored) {
+        }
+        if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+            process.descendants().forEach(ProcessHandle::destroyForcibly);
+            process.destroyForcibly();
+            throw new IOException("'" + command.get(0) + "' did not finish in " + timeout.toSeconds() + " s");
+        }
+        outReader.join(2_000);
+        errReader.join(2_000);
+        synchronized (output) {
+            synchronized (errors) {
+                return new Captured(process.exitValue(), output.toByteArray(), errors.toString(nativeCharset()).strip());
+            }
+        }
+    }
 
     public static String run(List<String> command, Duration timeout) throws IOException, InterruptedException {
         Process process;
