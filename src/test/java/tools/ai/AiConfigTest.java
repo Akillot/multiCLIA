@@ -169,4 +169,39 @@ class AiConfigTest {
         assertEquals(null, loaded.find("here").orElseThrow().directory());
         assertTrue(loaded.problems().get(0).contains("'directory'"), loaded.problems().toString());
     }
+
+    @Test
+    void endpointModelsAreReadAndWritten() throws Exception {
+        AiConfig config = new AiConfig(home.resolve("ai.json"));
+        config.add(AiConfig.Model.atEndpoint("local", java.net.URI.create("http://localhost:11434"), "qwen3:8b", AiConfig.DEFAULT_TIMEOUT));
+
+        String json = java.nio.file.Files.readString(home.resolve("ai.json"));
+        AiConfig.Model model = config.read().find("local").orElseThrow();
+
+        assertTrue(json.contains("\"endpoint\" : \"http://localhost:11434\""), json);
+        assertTrue(json.contains("\"model\" : \"qwen3:8b\""), json);
+        assertFalse(json.contains("command"), json);
+        assertTrue(model.atEndpoint());
+        assertEquals("qwen3:8b at http://localhost:11434", model.describe());
+        assertTrue(model.toChatModel() instanceof ChatEndpoint);
+    }
+
+    @Test
+    void endpointMistakesAreExplained() throws Exception {
+        java.nio.file.Files.writeString(home.resolve("ai.json"), """
+                {"models": {
+                  "both": {"command": ["x"], "endpoint": "http://localhost:11434", "model": "m"},
+                  "nomodel": {"endpoint": "http://localhost:11434"},
+                  "ftp": {"endpoint": "ftp://host", "model": "m"},
+                  "ok": {"endpoint": "http://localhost:11434", "model": "m"}
+                }}""");
+
+        AiConfig.Loaded loaded = new AiConfig(home.resolve("ai.json")).read();
+
+        assertEquals(List.of("ok"), loaded.models().stream().map(AiConfig.Model::name).toList());
+        assertEquals(3, loaded.problems().size());
+        assertTrue(loaded.problems().get(0).contains("either 'command' or 'endpoint'"), loaded.problems().toString());
+        assertTrue(loaded.problems().get(1).contains("needs a model name"), loaded.problems().toString());
+        assertTrue(loaded.problems().get(2).contains("must look like http://localhost:11434"), loaded.problems().toString());
+    }
 }

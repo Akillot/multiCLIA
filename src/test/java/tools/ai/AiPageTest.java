@@ -72,4 +72,15 @@ class AiPageTest {
     void bannerWithoutCommandHasThreeLines() {
         assertEquals(3, AiPage.banner("local", "", 30).size());
     }
+
+    @Test
+    void addTakesAnEndpointAndAModel() {
+        AiConfig.Model model = AiPage.modelFromWords("local", List.of("--endpoint", "http://localhost:11434", "--model", "qwen3:8b"));
+
+        assertEquals(java.net.URI.create("http://localhost:11434"), model.endpoint());
+        assertEquals("qwen3:8b", model.remoteModel());
+        assertEquals(List.of("ollama", "run", "x"), AiPage.modelFromWords("o", List.of("ollama", "run", "x")).command());
+        assertThrows(IllegalArgumentException.class, () -> AiPage.modelFromWords("l", List.of("--endpoint", "http://x")));
+        assertThrows(IllegalArgumentException.class, () -> AiPage.modelFromWords("l", List.of("--endpoint", "http://x", "--name", "m")));
+    }
 }

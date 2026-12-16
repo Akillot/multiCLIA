@@ -21,4 +21,15 @@ class ActionOutputTest {
     void aiAnswersAreMarkdown() {
         assertEquals(Action.Output.MARKDOWN, runner.outputOf("ai.ask what is \"this\"?"));
     }
+
+    @Test
+    void onlyActionsThatChangeThingsAreMarked() {
+        List<String> changing = new java.util.ArrayList<>();
+        for (core.app.App app : CommandHandler.createRegistry().all()) {
+            for (Action action : app.actions()) if (action.changes()) changing.add(app.id() + "." + action.name());
+        }
+
+        assertEquals(List.of("apps.add-mcp", "apps.reload", "apps.remove", "ai.add", "ai.use", "ai.remove"), changing);
+        assertEquals(true, new Action("x", "", List.of(), args -> "").changing().changes());
+    }
 }

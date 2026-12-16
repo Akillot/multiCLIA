@@ -134,4 +134,11 @@ class McpServerTest {
         assertEquals(List.of("-jar", "/opt/multiclia.jar", "--mcp"),
                 MAPPER.convertValue(server.path("args"), List.class));
     }
+
+    @Test
+    void servedToolsAreMarkedReadOnly() throws Exception {
+        for (JsonNode tool : send("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}").path("result").path("tools")) {
+            assertTrue(tool.path("annotations").path("readOnlyHint").asBoolean(), tool.toString());
+        }
+    }
 }

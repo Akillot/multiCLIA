@@ -97,7 +97,7 @@ public final class FakeMcpServer {
         }
         return MAPPER.readTree("""
                 {"tools":[{"name":"fail","inputSchema":{}},{"name":"die","inputSchema":{}},
-                {"name":"env","inputSchema":{}},{"name":"bad name","inputSchema":{}},{"name":"ECHO","inputSchema":{}}]}""");
+                {"name":"env","inputSchema":{},"annotations":{"readOnlyHint":true}},{"name":"bad name","inputSchema":{}},{"name":"ECHO","inputSchema":{}}]}""");
     }
 
     private static JsonNode call(JsonNode params) {

@@ -203,4 +203,16 @@ class McpServersTest {
         assertEquals(List.of("npx", userHome + "/Desktop", "a~b", userHome),
                 ExternalApps.expandHome(List.of("npx", "~/Desktop", "a~b", "~")));
     }
+
+    @Test
+    void toolsChangeThingsUnlessTheyCallThemselvesReadOnly() throws Exception {
+        addFake("files");
+
+        core.app.App app = registry.find("files").orElseThrow();
+        java.util.Map<String, Boolean> changes = new java.util.HashMap<>();
+        app.actions().forEach(action -> changes.put(action.name(), action.changes()));
+
+        assertEquals(true, changes.get("echo"));
+        assertEquals(false, changes.get("env"));
+    }
 }
