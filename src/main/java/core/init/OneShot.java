@@ -17,6 +17,8 @@ public final class OneShot {
             Usage: multiclia                     open the menu
                    multiclia <app.action> [args]  run one action and print its result
                    multiclia --version            print the version
+                   multiclia --mcp                serve the actions to AI models over MCP
+                   multiclia --mcp-config         print the MCP config for an AI tool
             Example: multiclia crypto.hash "some text\"""";
 
     private OneShot() {}

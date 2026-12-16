@@ -50,7 +50,8 @@ public final class AiConfig {
         }
 
         public ChatModel toChatModel() {
-            return new CommandModel(name, command, timeout, input, directory);
+            List<String> expanded = command.stream().map(word -> word.startsWith("~") ? expandHome(word).toString() : word).toList();
+            return new CommandModel(name, expanded, timeout, input, directory);
         }
     }
 
