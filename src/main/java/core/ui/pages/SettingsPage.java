@@ -4,7 +4,9 @@ import com.sun.management.OperatingSystemMXBean;
 import core.Page;
 import core.app.Action;
 import core.app.Command;
+import core.ui.configs.AppearanceColors;
 import core.ui.configs.AppearanceConfigs;
+import core.app.Param;
 import core.commands.CommandHandler;
 import core.external.TrustStore;
 import org.jetbrains.annotations.Contract;
@@ -56,7 +58,17 @@ public class SettingsPage extends Page {
         return List.of(
                 new Action("memory", "Memory and disk space of this computer", List.of(), args -> memoryReport()),
                 new Action("cpu", "Processor cores and load", List.of(), args -> cpuReport()),
-                new Action("java", "Java version and the operating system", List.of(), args -> javaReport()));
+                new Action("java", "Java version and the operating system", List.of(), args -> javaReport()),
+                new Action("appearance", "Current color codes and prompt symbol of the menu", List.of(), args -> AppearanceColors.describe()),
+                new Action("color", "Change a menu color: main (accents), layout (text), acceptance (success), rejection (errors)",
+                        List.of(Param.required("part", "main, layout, acceptance or rejection"),
+                                Param.required("color", "Code 0-255 or a name like green, blue, pink, orange")),
+                        args -> AppearanceColors.set(args.require("part"), args.require("color"))).changing(),
+                new Action("arrow", "Change the prompt symbol before what you type, > by default",
+                        List.of(Param.required("symbol", "1 to 3 characters, e.g. ❯ ➜ λ ▸")),
+                        args -> AppearanceColors.setArrow(args.require("symbol"))).changing(),
+                new Action("reset-appearance", "Bring back the default colors and layout", List.of(),
+                        args -> AppearanceColors.reset()).changing());
     }
 
     static String memoryReport() {
