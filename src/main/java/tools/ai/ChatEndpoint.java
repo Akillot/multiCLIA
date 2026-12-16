@@ -27,6 +27,8 @@ public final class ChatEndpoint implements ChatModel {
         public static Message assistant(String content) { return new Message("assistant", content); }
     }
 
+    static final int CONTEXT_TOKENS = 16_384;
+    static final int MAX_JSON_TOKENS = 2_048;
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final HttpClient CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
@@ -115,9 +117,13 @@ public final class ChatEndpoint implements ChatModel {
             list.addObject().put("role", message.role()).put("content", message.content());
         }
         if (protocol == Protocol.OLLAMA) {
+            ObjectNode options = body.putObject("options");
+            options.put("num_ctx", CONTEXT_TOKENS);
+            if (schema != null) options.put("num_predict", MAX_JSON_TOKENS);
             if (schema != null) body.set("format", schema);
             if (think != null) body.put("think", think);
         } else if (schema != null) {
+            body.put("max_tokens", MAX_JSON_TOKENS);
             ObjectNode format = body.putObject("response_format");
             format.put("type", "json_schema");
             ObjectNode jsonSchema = format.putObject("json_schema");

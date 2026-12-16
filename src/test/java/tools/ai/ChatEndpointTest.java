@@ -59,6 +59,8 @@ class ChatEndpointTest {
         assertFalse(lastBody.get().path("stream").asBoolean(true));
         assertEquals("hi", lastBody.get().path("messages").get(0).path("content").asText());
         assertFalse(lastBody.get().has("format"));
+        assertEquals(ChatEndpoint.CONTEXT_TOKENS, lastBody.get().path("options").path("num_ctx").asInt());
+        assertFalse(lastBody.get().path("options").has("num_predict"));
     }
 
     @Test
@@ -72,6 +74,8 @@ class ChatEndpointTest {
         assertEquals("{\"steps\":[]}", answer);
         assertEquals(schema, lastBody.get().path("format"));
         assertFalse(lastBody.get().path("think").asBoolean(true));
+        assertEquals(ChatEndpoint.CONTEXT_TOKENS, lastBody.get().path("options").path("num_ctx").asInt());
+        assertEquals(ChatEndpoint.MAX_JSON_TOKENS, lastBody.get().path("options").path("num_predict").asInt());
         assertEquals("system", lastBody.get().path("messages").get(0).path("role").asText());
     }
 

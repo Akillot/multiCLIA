@@ -32,7 +32,7 @@ public class TranslatePage extends Page {
                 "text",
                 "Translate a text with DeepL",
                 List.of(Param.required("text", "Text to translate"),
-                        Param.required("lang", "Target language, e.g. EN-US or UK")),
+                        Param.required("lang", "Target language code: DE, FR, ES, RU, UK, EN-US, EN-GB…")),
                 args -> TranslateService.translate(args.require("text"), args.require("lang"))));
     }
 
