@@ -112,6 +112,19 @@ class ActionRunnerTest {
     }
 
     @Test
+    void restParamKeepsTheLineExactlyAsTyped() throws Exception {
+        assertEquals("files|say \"hi\" & rm -rf ~ | 50%", runner.run("demo.add files say \"hi\" & rm -rf ~ | 50%"));
+        assertEquals("files|what's \"this", runner.run("demo.add  files   what's \"this"));
+    }
+
+    @Test
+    void wordsFromTheShellAreNotSplitAgain() throws Exception {
+        assertEquals("a b+c", runner.run(List.of("demo.join", "a b", "c")));
+        assertEquals("files|say \"hi\" & x", runner.run(List.of("demo.add", "files", "say \"hi\" & x")));
+        assertEquals("files|npx -y \"my folder\"", runner.run(List.of("demo.add", "files", "npx", "-y", "my folder")));
+    }
+
+    @Test
     void restParamWithOneWordIsThatWord() throws Exception {
         assertEquals("files|npx", runner.run("demo.add files npx"));
     }

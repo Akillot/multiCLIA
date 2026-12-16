@@ -43,4 +43,26 @@ class InputSplitterTest {
     void rejectsUnclosedQuote() {
         assertThrows(IllegalArgumentException.class, () -> InputSplitter.split("crypto.hash \"hello"));
     }
+
+    @Test
+    void splitFirstKeepsTheRestAsTyped() {
+        InputSplitter.Head head = InputSplitter.splitFirst("ai.ask  say \"hi\" & more ", 1);
+
+        assertEquals(List.of("ai.ask"), head.words());
+        assertEquals("say \"hi\" & more", head.rest());
+    }
+
+    @Test
+    void splitFirstUnderstandsQuotesInTheFirstWords() {
+        InputSplitter.Head head = InputSplitter.splitFirst("\"my app\" x \"y", 1);
+
+        assertEquals(List.of("my app"), head.words());
+        assertEquals("x \"y", head.rest());
+    }
+
+    @Test
+    void splitFirstWithFewerWordsLeavesNoRest() {
+        assertEquals(new InputSplitter.Head(List.of("a"), ""), InputSplitter.splitFirst("a", 3));
+        assertEquals(new InputSplitter.Head(List.of(), "x y"), InputSplitter.splitFirst("x y", 0));
+    }
 }

@@ -61,6 +61,13 @@ class OneShotTest {
     }
 
     @Test
+    void quotesFromTheShellReachTheAction() {
+        run("demo.echo", "say \"hi\" & more");
+
+        assertEquals("say \"hi\" & more" + System.lineSeparator(), out());
+    }
+
+    @Test
     void failedActionGoesToErrorStreamWithCodeOne() {
         int code = run("demo.fail");
 
