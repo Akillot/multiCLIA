@@ -112,7 +112,7 @@ ai.use local
 ai.ask how do I find large files in a folder?
 ```
 
-The command gets your question as its last argument and must print the answer. The first model you add is the one in use; `ai.use` switches. Open `ai` and type `ask` to chat: the model sees the earlier messages, `/new` starts over, an empty line leaves. Models live in `~/.multiclia/ai.json`:
+The command reads your question from standard input and must print the answer, as `claude -p` and `ollama run` do. Your question never becomes part of the command line, so quotes and characters like `&` or `|` are passed as they are. The first model you add is the one in use; `ai.use` switches. Open `ai` and type `ask` to chat: the model sees the earlier messages, `/new` starts over, an empty line leaves. Models live in `~/.multiclia/ai.json`:
 
 ```json
 {
@@ -133,7 +133,7 @@ The command gets your question as its last argument and must print the answer. T
 | `ai.list` | Show connected models |
 | `ai.remove <name>` | Disconnect a model |
 
-An answer that takes longer than 5 minutes is stopped; change it with `timeoutSeconds`.
+An answer that takes longer than 5 minutes is stopped; change it with `timeoutSeconds`. For a tool that takes the question only as an argument, add `"prompt": "argument"` to its entry. On Windows such a model refuses questions with `" & | < > ^ % !`, because they could change the command.
 
 ## External Apps
 
