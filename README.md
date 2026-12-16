@@ -127,7 +127,7 @@ The command reads your question from standard input and must print the answer, a
 
 ### Let the model use MultiCLIA
 
-A model can run MultiCLIA's own actions, such as `network.ports`, `weather.city` or `crypto.hash`, when you ask it in the chat. MultiCLIA serves them over MCP:
+A model can run MultiCLIA's own actions, such as `network.ports`, `network.ip`, `weather.city` or `crypto.hash`, when you ask it in the chat. MultiCLIA serves them over MCP:
 
 ```bash
 java -jar MultiCLIA-jar-with-dependencies.jar --mcp-config > ~/.multiclia/self-mcp.json
@@ -140,7 +140,7 @@ ai.add claude claude -p --mcp-config ~/.multiclia/self-mcp.json --allowedTools m
 ai.ask which ports are open here, and what is the weather in Prague?
 ```
 
-Only safe built-in actions are served: `apps.*`, `ai.*` and external apps are not. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
+Only built-in actions that read or look things up are served: time and calendar, network checks (`ip`, `ports`, `ping`, `trace`, `dns`, `interfaces`, `stats`, `http` GET), system info (`settings.memory`, `settings.cpu`, `settings.java`), `crypto.hash`, `crypto.password`, `qr.make`, `weather.city`, `banner.draw` and `translate.text`. Nothing that changes your computer is served: no shell (`terminal`), no files, no settings, and no `apps.*`, `ai.*` or external apps. Any MCP client can use `java -jar MultiCLIA-jar-with-dependencies.jar --mcp` the same way.
 
 | Command | What it does |
 |---------|-------------|
