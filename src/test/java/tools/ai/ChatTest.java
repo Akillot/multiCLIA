@@ -99,4 +99,17 @@ class ChatTest {
 
         assertEquals(huge, chat.prompt(huge));
     }
+
+    @Test
+    void keepsOnlyTheLastTurns() throws Exception {
+        Chat chat = new Chat();
+        ChatModel model = new ChatModel() {
+            @Override public String name() { return "m"; }
+            @Override public String reply(String prompt) { return "a"; }
+        };
+
+        for (int i = 0; i < Chat.MAX_TURNS + 5; i++) chat.ask(model, "q" + i);
+
+        assertEquals(Chat.MAX_TURNS, chat.turnCount());
+    }
 }

@@ -41,7 +41,6 @@ class BuiltInActionsTest {
                 "crypto.hash <text>",
                 "crypto.password <length> <level>",
                 "ai.ask <prompt...>",
-                "ai.do <task...>",
                 "ai.add <name> <command...>",
                 "ai.use <name>",
                 "ai.remove <name>",

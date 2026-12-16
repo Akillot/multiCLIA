@@ -38,7 +38,7 @@ class AiPageTest {
 
     @Test
     void addedModelAnswersTheWholeLine() throws Exception {
-        String added = runner.run("ai.add fake " + InputSplitter.join(FakeChatCli.command("echo")));
+        String added = runner.run("ai.add fake " + InputSplitter.join(FakeChatCli.command("agent")));
 
         assertTrue(added.startsWith("Connected fake"), added);
         assertEquals("answer: сколько будет 2+2", runner.run("ai.ask сколько будет 2+2"));
@@ -46,13 +46,35 @@ class AiPageTest {
 
     @Test
     void listUseAndRemove() throws Exception {
-        runner.run("ai.add one " + InputSplitter.join(FakeChatCli.command("echo")));
-        runner.run("ai.add two " + InputSplitter.join(FakeChatCli.command("args")));
+        runner.run("ai.add one " + InputSplitter.join(FakeChatCli.command("agent")));
+        runner.run("ai.add two " + InputSplitter.join(FakeChatCli.command("agent-b")));
 
         assertTrue(runner.run("ai.list").contains("one (in use)"));
+        assertEquals("answer: a b c", runner.run("ai.ask a b c"));
         assertEquals("Now ai uses two", runner.run("ai.use two"));
-        assertEquals("0", runner.run("ai.ask a b c"));
+        assertEquals("answer B: a b c", runner.run("ai.ask a b c"));
         assertEquals("Removed two. Now ai uses one", runner.run("ai.remove two"));
+    }
+
+    @Test
+    void modelChoicesListEveryModelAndMarkTheOneInUse() throws Exception {
+        AiConfig config = new AiConfig(home.resolve(AiConfig.FILE_NAME));
+        runner.run("ai.add claude claude -p");
+        runner.run("ai.add local --endpoint http://localhost:11434 --model qwen3:8b");
+
+        List<core.ui.input.Suggestion> choices = AiPage.modelChoices(config.read());
+
+        assertEquals(List.of(
+                new core.ui.input.Suggestion("claude", "claude -p  (in use)", false),
+                new core.ui.input.Suggestion("local", "qwen3:8b at http://localhost:11434", false)), choices);
+        assertEquals(List.of(), AiPage.modelChoices(new AiConfig(home.resolve("none.json")).read()));
+    }
+
+    @Test
+    void answerBlockHasOneEmptyLineAroundEachPart() {
+        assertEquals(List.of("", "1. calc.eval 2+2", "   4", "", "It is 4.", "", "Done.", ""),
+                AiPage.answerBlock("1. calc.eval 2+2\n   4  ", List.of("", "It is 4.", "\033[38;5;252m", "Done.", "", "")));
+        assertEquals(List.of("", "Hi.", ""), AiPage.answerBlock("", List.of("Hi.")));
     }
 
     @Test

@@ -29,7 +29,7 @@ class ActionOutputTest {
             for (Action action : app.actions()) if (action.changes()) changing.add(app.id() + "." + action.name());
         }
 
-        assertEquals(List.of("apps.add-mcp", "apps.reload", "apps.remove", "ai.add", "ai.use", "ai.remove",
+        assertEquals(List.of("settings.color", "settings.arrow", "settings.reset-appearance", "apps.add-mcp", "apps.reload", "apps.remove", "ai.add", "ai.use", "ai.remove",
                 "files.write", "files.append", "clipboard.copy", "notes.add", "notes.remove", "notify.remind"), changing);
         assertEquals(true, new Action("x", "", List.of(), args -> "").changing().changes());
     }

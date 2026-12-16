@@ -61,6 +61,30 @@ class ChatEndpointTest {
         assertFalse(lastBody.get().has("format"));
         assertEquals(ChatEndpoint.CONTEXT_TOKENS, lastBody.get().path("options").path("num_ctx").asInt());
         assertFalse(lastBody.get().path("options").has("num_predict"));
+        assertEquals(ChatEndpoint.KEEP_ALIVE, lastBody.get().path("keep_alive").asText());
+    }
+
+    @Test
+    void warmUpReadsThePromptAndAsksForOneToken() throws Exception {
+        URI base = serve(200, "{\"message\":{\"content\":\"o\"}}");
+
+        new ChatEndpoint("local", base, "qwen3:8b", Duration.ofSeconds(10))
+                .warmUp(List.of(ChatEndpoint.Message.system("rules"), ChatEndpoint.Message.user("hi")));
+
+        assertEquals("/api/chat", lastPath.get());
+        assertEquals(1, lastBody.get().path("options").path("num_predict").asInt());
+        assertEquals(ChatEndpoint.CONTEXT_TOKENS, lastBody.get().path("options").path("num_ctx").asInt());
+        assertFalse(lastBody.get().path("think").asBoolean(true));
+        assertEquals("rules", lastBody.get().path("messages").get(0).path("content").asText());
+    }
+
+    @Test
+    void warmUpSkipsV1Servers() throws Exception {
+        URI base = serve(200, "{}");
+
+        new ChatEndpoint("lm", URI.create(base + "/v1"), "m", Duration.ofSeconds(10)).warmUp(List.of(ChatEndpoint.Message.user("hi")));
+
+        assertEquals(null, lastPath.get());
     }
 
     @Test
@@ -92,6 +116,7 @@ class ChatEndpointTest {
         assertEquals("json_schema", lastBody.get().path("response_format").path("type").asText());
         assertEquals(schema, lastBody.get().path("response_format").path("json_schema").path("schema"));
         assertFalse(lastBody.get().has("think"));
+        assertFalse(lastBody.get().has("keep_alive"));
     }
 
     @Test

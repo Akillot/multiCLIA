@@ -31,6 +31,13 @@ public final class FakeChatCli {
                 : new String(System.in.readAllBytes(), StandardCharsets.UTF_8);
         switch (mode) {
             case "echo" -> out.println("  answer: " + prompt + "  ");
+            case "agent", "agent-b" -> {
+                int start = prompt.indexOf("\nUser: ") + 7;
+                String question = prompt.substring(start, prompt.indexOf('\n', start));
+                String answer = (mode.equals("agent") ? "answer: " : "answer B: ") + question;
+                String escaped = answer.replace("\\", "\\\\").replace("\"", "\\\"");
+                out.println("Sure!\n{\"action\": \"done\", \"args\": [\"" + escaped + "\"]}");
+            }
             case "args" -> out.println(args.length - 1);
             case "pwd" -> out.println(Path.of("").toAbsolutePath());
             case "stdin" -> out.println("read " + System.in.readAllBytes().length + " bytes");

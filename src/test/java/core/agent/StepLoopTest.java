@@ -62,7 +62,7 @@ class StepLoopTest {
         }, (a, b) -> true, (a, b) -> { }).run("x");
 
         assertTrue(outcome.finished());
-        assertEquals("Error: weather.city failed: No such city. Fix the call or try another way.", seen.get(1));
+        assertTrue(seen.get(1).startsWith("Error: weather.city failed: No such city. Fix the arguments if you can"), seen.get(1));
         assertEquals(List.of("weather.city"), outcome.succeeded().stream().map(StepLoop.Step::action).toList());
         assertEquals(2, outcome.steps().size());
     }
@@ -90,7 +90,47 @@ class StepLoopTest {
 
         assertFalse(outcome.finished());
         assertEquals(3, outcome.modelCalls());
-        assertTrue(outcome.note().startsWith("stopped, the same error 3 times"), outcome.note());
+        assertEquals("stopped, the model kept repeating calls that could not help", outcome.note());
+    }
+
+    @Test
+    void oldResultsShrinkSoTheConversationFitsTheModel() {
+        List<Chat.Message> messages = new ArrayList<>(List.of(Chat.Message.system("rules"), Chat.Message.user("Result of the user goal " + "g".repeat(5_000))));
+        for (int i = 0; i < 7; i++) {
+            messages.add(Chat.Message.assistant("{}"));
+            messages.add(Chat.Message.user(StepLoop.RESULT + "web.read:\n" + String.valueOf((char) ('a' + i)).repeat(4_000)));
+        }
+
+        StepLoop.makeRoom(messages);
+
+        int total = messages.stream().skip(2).filter(m -> m.content().startsWith(StepLoop.RESULT)).mapToInt(m -> m.content().length()).sum();
+        assertTrue(total <= StepLoop.MAX_RESULTS_LENGTH - StepLoop.MAX_RESULT_LENGTH, "total " + total);
+        assertTrue(messages.get(3).content().endsWith("… (cut to make room, it had 4020 characters)"), messages.get(3).content());
+        assertEquals(StepLoop.RESULT + "web.read:\n" + "g".repeat(4_000), messages.get(15).content());
+        assertEquals(5_000 + 24, messages.get(1).content().length());
+    }
+
+    @Test
+    void doesNotRunFailedOrFinishedCallsAgain() throws Exception {
+        List<String> seen = new ArrayList<>();
+        Chat chat = (messages, schema) -> {
+            seen.add(messages.get(messages.size() - 1).content());
+            String city = messages.size() % 4 == 2 ? "Qwzxville" : "Kyiv";
+            return "{\"action\":\"weather.city\",\"args\":[\"" + city + "\"]}";
+        };
+        List<String> executed = new ArrayList<>();
+
+        StepLoop.Outcome outcome = new StepLoop(chat, CATALOG, (action, args) -> {
+            executed.add(args.get(0));
+            if (args.get(0).equals("Qwzxville")) throw new IllegalArgumentException("City 'Qwzxville' was not found");
+            return "Kyiv: -1 °C";
+        }, (a, b) -> true, (a, b) -> { }).run("weather in Qwzxville and Kyiv");
+
+        assertEquals(List.of("Qwzxville", "Kyiv"), executed);
+        assertFalse(outcome.finished());
+        assertEquals(5, outcome.modelCalls());
+        assertTrue(seen.get(3).startsWith("Error: weather.city with these arguments already failed: City 'Qwzxville' was not found."), seen.get(3));
+        assertTrue(seen.get(4).startsWith("You already ran weather.city with these arguments"), seen.get(4));
     }
 
     @Test
@@ -98,7 +138,7 @@ class StepLoopTest {
         List<String> seen = new ArrayList<>();
         Chat chat = (messages, schema) -> {
             seen.add(messages.get(messages.size() - 1).content());
-            return "{\"action\":\"network.ip\",\"args\":[]}";
+            return "{\"action\":\"weather.city\",\"args\":[\"city" + messages.size() + "\"]}";
         };
 
         StepLoop.Outcome outcome = new StepLoop(chat, CATALOG, (a, b) -> "x".repeat(StepLoop.MAX_RESULT_LENGTH + 10),
@@ -132,9 +172,23 @@ class StepLoopTest {
         String report = new DoTask(chat, CATALOG, (action, args) -> action.equals("weather.city") ? "Kyiv: -4 °C" : "Saved note 1",
                 console(true, shown, "y")).run("note the weather");
 
-        assertEquals(List.of("Working on it…", "  1. weather.city Kyiv",
-                "  2. notes.add \"Kyiv: -4 °C\"  ⚠ changes things. Run it? [y/N] ", "  2. notes.add \"Kyiv: -4 °C\""), shown);
+        assertEquals(List.of("  1. weather.city Kyiv",
+                "  2. notes.add \"Kyiv: -4 °C\"  ⚠ changes things. Run it? [y/N] "), shown);
         assertEquals("Saved the weather\n\n1. weather.city Kyiv\n   Kyiv: -4 °C\n2. notes.add \"Kyiv: -4 °C\"\n   Saved note 1", report);
+    }
+
+    @Test
+    void reportKeepsWholeLinesSoQrCodesStayIntact() {
+        String qr = ("█▀▀▀▀▀▀▀█ ▄▀▄ █▀▀▀▀▀▀▀█\n").repeat(30).strip();
+        String page = "line\n".repeat(45).strip();
+        StepLoop.Outcome outcome = new StepLoop.Outcome(List.of(
+                new StepLoop.Step("qr.make", List.of("x"), qr, true),
+                new StepLoop.Step("web.read", List.of("y"), page, true)), "ok", true, "", 3);
+
+        String steps = DoTask.report(outcome, true).steps();
+
+        assertTrue(steps.contains(qr.replace("\n", "\n   ")), steps);
+        assertTrue(steps.endsWith("   line\n   … 5 more lines"), steps);
     }
 
     @Test

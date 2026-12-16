@@ -73,6 +73,12 @@ class MarkdownTest {
     }
 
     @Test
+    void wideTableWithAnEmptyFirstHeaderShowsNoEmptyName() {
+        assertEquals(List.of("• Delivery", "  TCP: guaranteed, lost", "    packets are sent again"),
+                visible("|   | TCP |\n|---|---|\n| Delivery | guaranteed, lost packets are sent again |", 30));
+    }
+
+    @Test
     void quotesAndRules() {
         assertEquals(List.of("│ said", "───"), visible("> said\n---", 3));
     }
