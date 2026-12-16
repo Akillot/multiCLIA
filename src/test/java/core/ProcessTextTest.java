@@ -22,6 +22,11 @@ class ProcessTextTest {
             case "fail" -> System.exit(4);
             case "long" -> System.out.print("x".repeat(ProcessText.MAX_LENGTH + 100));
             case "slow" -> Thread.sleep(60_000);
+            case "echo" -> {
+                System.out.write(System.in.readAllBytes());
+                System.out.flush();
+                System.err.print(System.getenv("MULTICLIA_TEST"));
+            }
             default -> throw new IllegalArgumentException(args[0]);
         }
     }
@@ -78,5 +83,24 @@ class ProcessTextTest {
         for (String bad : new String[]{"-f", "--help", "a b", "host;rm", "", "a&b"}) {
             assertThrows(IllegalArgumentException.class, () -> ProcessText.requireHost(bad), bad);
         }
+    }
+
+    @Test
+    void captureSendsInputAndKeepsStreamsApart() throws Exception {
+        ProcessText.Captured result = ProcessText.capture(self("echo"), "привет".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                java.util.Map.of("MULTICLIA_TEST", "env ok"), Duration.ofSeconds(20));
+
+        assertEquals(0, result.exitCode());
+        assertEquals("привет", new String(result.output(), java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals("env ok", result.errors());
+    }
+
+    @Test
+    void captureGivesTheExitCodeAndStopsSlowPrograms() throws Exception {
+        assertEquals(4, ProcessText.capture(self("fail"), null, java.util.Map.of(), Duration.ofSeconds(20)).exitCode());
+
+        java.io.IOException error = assertThrows(java.io.IOException.class,
+                () -> ProcessText.capture(self("slow"), null, java.util.Map.of(), Duration.ofSeconds(1)));
+        assertTrue(error.getMessage().contains("did not finish in 1 s"), error.getMessage());
     }
 }

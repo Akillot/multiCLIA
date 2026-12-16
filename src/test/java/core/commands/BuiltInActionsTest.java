@@ -48,7 +48,24 @@ class BuiltInActionsTest {
                 "qr.make <text...>",
                 "weather.city <city>",
                 "banner.draw <text>",
-                "translate.text <text> <lang>"), usages);
+                "translate.text <text> <lang>",
+                "files.list [folder]",
+                "files.find <pattern> [folder]",
+                "files.largest [folder]",
+                "files.read <file>",
+                "files.write <file> <text...>",
+                "files.append <file> <text...>",
+                "clipboard.paste",
+                "clipboard.copy <text...>",
+                "notes.list",
+                "notes.search <text...>",
+                "notes.add <text...>",
+                "notes.remove <number>",
+                "notify.send <text...>",
+                "notify.remind <in> <text...>",
+                "web.read <url>",
+                "calc.eval <expression...>",
+                "calc.convert <value> <from> <to>"), usages);
     }
 
     @Test

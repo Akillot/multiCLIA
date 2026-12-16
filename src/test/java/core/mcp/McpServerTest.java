@@ -51,7 +51,9 @@ class McpServerTest {
         List<String> names = toolNames();
 
         assertTrue(names.containsAll(List.of("time_now", "time_calendar", "network_ip", "network_ports", "network_ping", "network_http", "crypto_hash", "weather_city", "qr_make", "settings_cpu", "settings_memory", "settings_java")), names.toString());
-        assertTrue(names.stream().noneMatch(name -> name.startsWith("ai_") || name.startsWith("apps_")), names.toString());
+        assertTrue(names.containsAll(List.of("notify_send", "web_read", "calc_eval", "calc_convert")), names.toString());
+        assertTrue(names.stream().noneMatch(name -> name.matches("(ai|apps|files|clipboard|notes)_.*")), names.toString());
+        assertTrue(names.stream().noneMatch(name -> name.equals("notify_remind")), names.toString());
         assertTrue(names.stream().allMatch(name -> name.matches("[A-Za-z0-9_-]{1,64}")), names.toString());
     }
 
