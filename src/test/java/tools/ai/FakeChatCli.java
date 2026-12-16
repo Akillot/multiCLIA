@@ -26,7 +26,9 @@ public final class FakeChatCli {
     public static void main(String[] args) throws Exception {
         PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         String mode = args[0];
-        String prompt = args.length > 1 ? args[args.length - 1] : "";
+        String prompt = args.length > 1 || mode.equals("stdin") || mode.equals("slow")
+                ? args[args.length - 1]
+                : new String(System.in.readAllBytes(), StandardCharsets.UTF_8);
         switch (mode) {
             case "echo" -> out.println("  answer: " + prompt + "  ");
             case "args" -> out.println(args.length - 1);

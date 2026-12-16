@@ -22,20 +22,51 @@ class CommandModelTest {
         return model(mode, Duration.ofSeconds(20));
     }
 
+    private static CommandModel argumentModel(String mode) {
+        return new CommandModel("fake", FakeChatCli.command(mode), Duration.ofSeconds(20),
+                CommandModel.PromptInput.ARGUMENT);
+    }
+
     @Test
-    void promptGoesAsLastArgumentAndAnswerIsStripped() throws IOException {
+    void promptGoesThroughStdinAndAnswerIsStripped() throws IOException {
         assertEquals("answer: привет, мир", model("echo").reply("привет, мир"));
     }
 
     @Test
-    void shellCharactersStayInsideOneArgument() throws IOException {
-        assertEquals("1", model("args").reply("explain ; echo hacked && ls | wc -l"));
-        assertEquals("answer: a \"quoted\" $HOME", model("echo").reply("a \"quoted\" $HOME"));
+    void promptFromStdinNeverBecomesAnArgument() throws IOException {
+        String tricky = "a \"quoted\" $HOME; rm -rf ~ & del x | more \" --flag \"";
+
+        assertEquals("0", model("args").reply(tricky));
+        assertEquals("answer: " + tricky, model("echo").reply(tricky));
     }
 
     @Test
-    void stdinIsClosedSoTheCommandDoesNotWait() throws IOException {
-        assertEquals("read 0 bytes", model("stdin").reply("hi"));
+    void longPromptThroughStdinDoesNotHang() throws IOException {
+        String longPrompt = "word ".repeat(40_000).strip();
+
+        assertEquals("answer: " + longPrompt, model("echo").reply(longPrompt));
+    }
+
+    @Test
+    void argumentModeAddsPromptAsLastArgument() throws IOException {
+        assertEquals("answer: hello world", argumentModel("echo").reply("hello world"));
+        assertEquals("1", argumentModel("args").reply("one two three"));
+    }
+
+    @Test
+    void argumentModeClosesStdinSoTheCommandDoesNotWait() throws IOException {
+        assertEquals("read 0 bytes", argumentModel("stdin").reply("hi"));
+    }
+
+    @Test
+    void argumentModeRefusesCommandCharactersOnWindowsOnly() {
+        CommandModel model = argumentModel("echo");
+
+        for (String unsafe : List.of("say \"hi\"", "a & b", "a | b", "a > b", "50%", "hi!")) {
+            assertThrows(IllegalArgumentException.class, () -> model.requireSafeArgument(unsafe, true), unsafe);
+            model.requireSafeArgument(unsafe, false);
+        }
+        model.requireSafeArgument("how are you? 2+2=4, (ok) 'yes'", true);
     }
 
     @Test
@@ -55,7 +86,8 @@ class CommandModelTest {
         long start = System.nanoTime();
 
         IOException error = assertThrows(IOException.class,
-                () -> model("slow", Duration.ofSeconds(2)).reply("hi"));
+                () -> new CommandModel("fake", FakeChatCli.command("slow"), Duration.ofSeconds(2),
+                        CommandModel.PromptInput.ARGUMENT).reply("hi"));
 
         long seconds = (System.nanoTime() - start) / 1_000_000_000;
         assertTrue(seconds < 10, "took " + seconds + " s");

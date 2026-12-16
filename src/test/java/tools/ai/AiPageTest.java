@@ -51,7 +51,7 @@ class AiPageTest {
 
         assertTrue(runner.run("ai.list").contains("one (in use)"));
         assertEquals("Now ai uses two", runner.run("ai.use two"));
-        assertEquals("1", runner.run("ai.ask a b c"));
+        assertEquals("0", runner.run("ai.ask a b c"));
         assertEquals("Removed two. Now ai uses one", runner.run("ai.remove two"));
     }
 

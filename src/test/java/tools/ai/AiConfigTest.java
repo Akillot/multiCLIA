@@ -126,4 +126,31 @@ class AiConfigTest {
         IOException error = assertThrows(IOException.class, () -> config().read());
         assertTrue(error.getMessage().contains("not valid JSON"), error.getMessage());
     }
+
+    @Test
+    void promptInputIsStdinUnlessSaidOtherwise() throws IOException {
+        Files.writeString(home.resolve(AiConfig.FILE_NAME), """
+                {"models": {
+                   "piped": {"command": ["a"]},
+                   "arg": {"command": ["b"], "prompt": "argument"},
+                   "bad": {"command": ["c"], "prompt": "carrier pigeon"}
+                 }}""");
+
+        AiConfig.Loaded loaded = config().read();
+
+        assertEquals(CommandModel.PromptInput.STDIN, loaded.find("piped").orElseThrow().input());
+        assertEquals(CommandModel.PromptInput.ARGUMENT, loaded.find("arg").orElseThrow().input());
+        assertEquals(1, loaded.problems().size(), loaded.problems().toString());
+        assertTrue(loaded.problems().get(0).contains("'prompt'"), loaded.problems().get(0));
+    }
+
+    @Test
+    void argumentModeIsSavedAndReadBack() throws IOException {
+        AiConfig config = config();
+        config.add(new AiConfig.Model("arg", List.of("b"), AiConfig.DEFAULT_TIMEOUT, CommandModel.PromptInput.ARGUMENT));
+        config.add(model("piped", "a"));
+
+        assertEquals(CommandModel.PromptInput.ARGUMENT, config.read().find("arg").orElseThrow().input());
+        assertFalse(Files.readString(config.file()).contains("stdin"));
+    }
 }
