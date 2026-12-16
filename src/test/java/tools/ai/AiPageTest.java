@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -52,5 +53,23 @@ class AiPageTest {
         assertEquals("Now ai uses two", runner.run("ai.use two"));
         assertEquals("0", runner.run("ai.ask a b c"));
         assertEquals("Removed two. Now ai uses one", runner.run("ai.remove two"));
+    }
+
+    @Test
+    void bannerIsABoxOfTheGivenWidth() {
+        List<String> lines = AiPage.banner("claude", "claude -p --mcp-config " + "x".repeat(100), 40).stream()
+                .map(line -> line.replaceAll("\033\\[[0-9;]*m", ""))
+                .toList();
+
+        assertEquals(4, lines.size());
+        assertTrue(lines.get(0).startsWith("┌─ AI ─"), lines.get(0));
+        assertEquals("│ claude" + " ".repeat(30) + " │", lines.get(1));
+        assertTrue(lines.get(2).endsWith("… │"), lines.get(2));
+        assertTrue(lines.stream().allMatch(line -> line.length() == 40), lines.toString());
+    }
+
+    @Test
+    void bannerWithoutCommandHasThreeLines() {
+        assertEquals(3, AiPage.banner("local", "", 30).size());
     }
 }
