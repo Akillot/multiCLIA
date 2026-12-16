@@ -15,6 +15,12 @@ import core.ui.pages.InfoPage;
 import core.ui.pages.SettingsPage;
 import core.ui.pages.SupportPage;
 import tools.ai.AiPage;
+import tools.calc.CalcApp;
+import tools.clipboard.ClipboardApp;
+import tools.files.FilesApp;
+import tools.notes.NotesApp;
+import tools.notify.NotifyApp;
+import tools.web.WebApp;
 import tools.cryptography.CryptographyPage;
 import tools.generate_art.AsciiArtGenPage;
 import tools.network.NetworkPage;
@@ -60,7 +66,13 @@ public final class CommandHandler {
             new QrPage(),
             new WeatherPage(),
             new AsciiArtGenPage(),
-            new TranslatePage()
+            new TranslatePage(),
+            new FilesApp(),
+            new ClipboardApp(),
+            new NotesApp(),
+            new NotifyApp(),
+            new WebApp(),
+            new CalcApp()
     );
 
     private static final AppRegistry REGISTRY = createRegistry();
