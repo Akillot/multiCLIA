@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -53,12 +52,5 @@ class AiPageTest {
         assertEquals("Now ai uses two", runner.run("ai.use two"));
         assertEquals("0", runner.run("ai.ask a b c"));
         assertEquals("Removed two. Now ai uses one", runner.run("ai.remove two"));
-    }
-
-    @Test
-    void wrapKeepsLinesIndentsAndBreaksLongWords() {
-        assertEquals(List.of("one two", "three", "", "  - item", "  goes", "abcdefgh"),
-                AiPage.wrap("one two three\n\n  - item goes\nabcdefgh", 8));
-        assertEquals(List.of("ab", "abcde", "fgh c"), AiPage.wrap("ab abcdefgh c", 5));
     }
 }

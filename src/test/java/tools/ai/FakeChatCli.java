@@ -32,6 +32,7 @@ public final class FakeChatCli {
         switch (mode) {
             case "echo" -> out.println("  answer: " + prompt + "  ");
             case "args" -> out.println(args.length - 1);
+            case "pwd" -> out.println(Path.of("").toAbsolutePath());
             case "stdin" -> out.println("read " + System.in.readAllBytes().length + " bytes");
             case "noisy" -> {
                 String line = "x".repeat(1000);

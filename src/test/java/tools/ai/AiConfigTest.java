@@ -153,4 +153,20 @@ class AiConfigTest {
         assertEquals(CommandModel.PromptInput.ARGUMENT, config.read().find("arg").orElseThrow().input());
         assertFalse(Files.readString(config.file()).contains("stdin"));
     }
+
+    @Test
+    void directoryIsReadWithHomeExpanded() throws IOException {
+        Files.writeString(home.resolve(AiConfig.FILE_NAME), """
+                {"models": {
+                   "notes": {"command": ["a"], "directory": "~/notes"},
+                   "here": {"command": ["b"]},
+                   "bad": {"command": ["c"], "directory": 5}
+                 }}""");
+
+        AiConfig.Loaded loaded = config().read();
+
+        assertEquals(Path.of(System.getProperty("user.home"), "notes"), loaded.find("notes").orElseThrow().directory());
+        assertEquals(null, loaded.find("here").orElseThrow().directory());
+        assertTrue(loaded.problems().get(0).contains("'directory'"), loaded.problems().toString());
+    }
 }

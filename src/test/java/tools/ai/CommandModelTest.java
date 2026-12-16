@@ -104,6 +104,24 @@ class CommandModelTest {
     }
 
     @Test
+    void modelRunsInItsDirectoryWhenGiven(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) throws IOException {
+        CommandModel model = new CommandModel("fake", FakeChatCli.command("pwd"), Duration.ofSeconds(20),
+                CommandModel.PromptInput.STDIN, folder);
+
+        assertEquals(folder.toRealPath(), java.nio.file.Path.of(model.reply("hi")).toRealPath());
+    }
+
+    @Test
+    void missingDirectoryGivesClearError(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) {
+        java.nio.file.Path missing = folder.resolve("gone");
+        CommandModel model = new CommandModel("fake", FakeChatCli.command("pwd"), Duration.ofSeconds(20),
+                CommandModel.PromptInput.STDIN, missing);
+
+        IOException error = assertThrows(IOException.class, () -> model.reply("hi"));
+        assertTrue(error.getMessage().contains("does not exist"), error.getMessage());
+    }
+
+    @Test
     void nameIsKept() {
         assertEquals("fake", model("echo").name());
     }
