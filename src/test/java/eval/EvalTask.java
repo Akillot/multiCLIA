@@ -24,10 +24,14 @@ record EvalTask(String id, String goal, List<Step> expected, Map<String, Functio
         String describe();
     }
 
-    record Step(String action, List<Arg> args) {}
+    record Step(String action, List<Arg> args, boolean optional) {}
 
     static Step step(String action, Arg... args) {
-        return new Step(action, List.of(args));
+        return new Step(action, List.of(args), false);
+    }
+
+    static Step optional(Step step) {
+        return new Step(step.action(), step.args(), true);
     }
 
     static Arg is(String expected) {
@@ -69,6 +73,23 @@ record EvalTask(String id, String goal, List<Step> expected, Map<String, Functio
     }
 
     String mismatch(List<Call> calls) {
+        List<Integer> optional = new ArrayList<>();
+        for (int i = 0; i < expected.size(); i++) if (expected.get(i).optional()) optional.add(i);
+        String firstProblem = null;
+        for (int mask = 0; mask < 1 << optional.size(); mask++) {
+            List<Step> variant = new ArrayList<>();
+            for (int i = 0; i < expected.size(); i++) {
+                int index = optional.indexOf(i);
+                if (index < 0 || (mask & 1 << index) != 0) variant.add(expected.get(i));
+            }
+            String problem = mismatch(variant, calls);
+            if (problem == null) return null;
+            if (mask == 0) firstProblem = problem;
+        }
+        return firstProblem;
+    }
+
+    private static String mismatch(List<Step> expected, List<Call> calls) {
         if (calls.size() != expected.size()) {
             return calls.size() + " actions instead of " + expected.size();
         }

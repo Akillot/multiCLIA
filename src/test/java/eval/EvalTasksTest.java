@@ -17,10 +17,22 @@ class EvalTasksTest {
     private final Catalog catalog = Catalog.builtIn();
 
     @Test
-    void twentyTasksWithUniqueIds() {
+    void thirtyTasksWithUniqueIdsTenOfThemHard() {
         Set<String> ids = new HashSet<>();
         EvalTasks.ALL.forEach(task -> assertTrue(ids.add(task.id()), task.id()));
-        assertEquals(20, ids.size());
+        assertEquals(30, ids.size());
+        assertEquals(10, ids.stream().filter(id -> id.startsWith("hard-")).count());
+    }
+
+    @Test
+    void optionalStepsMayBeSkipped() {
+        EvalTask task = EvalTasks.ALL.stream().filter(t -> t.id().equals("hard-ru-if-big-file")).findFirst().orElseThrow();
+        EvalTask.Call largest = new EvalTask.Call("files.largest", List.of("~/Downloads"));
+        EvalTask.Call note = new EvalTask.Call("notes.add", List.of("удалить movie.mkv"));
+
+        assertNull(task.mismatch(List.of(largest, note)));
+        assertNull(task.mismatch(List.of(largest, new EvalTask.Call("calc.convert", List.of("4300", "MB", "GB")), note)));
+        assertEquals("step 2: notify.send instead of notes.add", task.mismatch(List.of(largest, new EvalTask.Call("notify.send", List.of("ok")))));
     }
 
     @Test

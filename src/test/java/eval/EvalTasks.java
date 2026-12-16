@@ -9,6 +9,7 @@ import static eval.EvalTask.has;
 import static eval.EvalTask.is;
 import static eval.EvalTask.maybe;
 import static eval.EvalTask.oneOf;
+import static eval.EvalTask.optional;
 import static eval.EvalTask.step;
 
 final class EvalTasks {
@@ -21,6 +22,16 @@ final class EvalTasks {
 
     private static Function<List<String>, String> text(String value) {
         return args -> value;
+    }
+
+    private static Function<List<String>, String> largestBy() {
+        return args -> args.isEmpty() || !args.get(0).contains("Documents") ? LARGEST
+                : "Largest files in /home/ann/Documents:\n    120 MB  thesis.pdf\n     40 MB  scan.png";
+    }
+
+    private static Function<List<String>, String> coldKyiv() {
+        return args -> args.isEmpty() ? "?" : args.get(0).equalsIgnoreCase("Kyiv")
+                ? "Kyiv: -4 °C, snow, wind 6 m/s" : args.get(0) + ": +3 °C, light rain, wind 4 m/s";
     }
 
     private static Function<List<String>, String> weather() {
@@ -123,6 +134,59 @@ final class EvalTasks {
             new EvalTask("clipboard-link-note",
                     "There is a link in my clipboard. Read that page and add its title to my notes.",
                     List.of(step("clipboard.paste"), step("web.read", has("example.com")), step("notes.add", has("Example Domain"))),
-                    stubs("clipboard.paste", text("https://example.com"), "web.read", text(PAGE)))
+                    stubs("clipboard.paste", text("https://example.com"), "web.read", text(PAGE))),
+
+            new EvalTask("hard-ru-slow-internet",
+                    "Интернет тормозит. Проверь, отвечает ли google.com, узнай мой IP, посмотри маршрут до google.com и сохрани всё это в ~/net.txt.",
+                    List.of(step("network.ping", is("google.com")), step("network.ip"), step("network.trace", is("google.com")),
+                            step("files.write", has("net.txt"), has("203.0.113.7", "loss"))),
+                    stubs("network.ping", text("4 packets, 25% loss, avg 180 ms"), "network.ip", text(IP),
+                            "network.trace", text("1 192.168.1.1 2 ms\n2 10.0.0.1 150 ms\n3 142.250.74.14 170 ms"))),
+            new EvalTask("hard-ru-if-big-file",
+                    "Найди самый большой файл в ~/Downloads. Если он больше 1 GB — запиши в заметки, что его надо удалить, иначе просто пришли уведомление, что с местом всё в порядке.",
+                    List.of(step("files.largest", has("Downloads")), optional(step("calc.convert", any(), any(), any())),
+                            step("notes.add", has("movie.mkv"))),
+                    stubs("files.largest", text(LARGEST), "calc.convert", text("4300 MB = 4.3 GB"))),
+            new EvalTask("hard-ru-tokyo-trip",
+                    "Завтра лечу в Токио. Скажи, который там сейчас час, какая там погода, переведи погоду на русский и сохрани всё это в заметки.",
+                    List.of(step("time.now", has("Tokyo")), step("weather.city", has("Tokyo")),
+                            step("translate.text", has("rain"), oneOf("RU", "ru", "Russian")), step("notes.add", has("15:04", "+3"))),
+                    stubs("time.now", text("2026-12-16 15:04 JST"), "weather.city", weather(),
+                            "translate.text", text("Токио: +3 °C, лёгкий дождь, ветер 4 м/с"))),
+            new EvalTask("hard-five-steps-password",
+                    "Make a strong 16-character password, hash it, save the hash to ~/hash.txt, copy the password to the clipboard and notify me that it is ready.",
+                    List.of(step("crypto.password", is("16"), is("strong")), step("crypto.hash", has("Vb8$kQ2!zR5#mW9p")),
+                            step("files.write", has("hash.txt"), has("9c2e41d0")), step("clipboard.copy", has("Vb8$kQ2!zR5#mW9p")),
+                            step("notify.send", any())),
+                    stubs("crypto.password", text("Vb8$kQ2!zR5#mW9p"), "crypto.hash", text("9c2e41d07fa3b1"))),
+            new EvalTask("hard-ru-vague-clipboard",
+                    "В буфере обмена какой-то текст на немецком, разберись, что там написано, и запиши перевод в заметки.",
+                    List.of(step("clipboard.paste"), step("translate.text", has("Guten"), oneOf("RU", "ru", "Russian")),
+                            step("notes.add", has("Доброе"))),
+                    stubs("clipboard.paste", text("Guten Morgen, das Treffen ist um 10 Uhr."),
+                            "translate.text", text("Доброе утро, встреча в 10 часов."))),
+            new EvalTask("hard-if-freezing",
+                    "Check the weather in Kyiv. If it is below zero, remind me in 30 minutes to take gloves; otherwise just send me a notification with the temperature.",
+                    List.of(step("weather.city", is("Kyiv")), step("notify.remind", oneOf("30m", "30"), has("glove"))),
+                    stubs("weather.city", coldKyiv())),
+            new EvalTask("hard-ru-web-chain",
+                    "Открой https://example.com, переведи текст страницы на русский, сделай из перевода QR-код и положи перевод в буфер обмена.",
+                    List.of(step("web.read", is("https://example.com")), step("translate.text", has("documentation"), oneOf("RU", "ru", "Russian")),
+                            step("qr.make", has("документ")), step("clipboard.copy", has("документ"))),
+                    stubs("web.read", text(PAGE), "translate.text", text("Пример домена. Этот домен используется в примерах документации."))),
+            new EvalTask("hard-compare-folders",
+                    "Look at the largest files in ~/Downloads and in ~/Documents, and write in my notes which of the two folders holds the single biggest file.",
+                    List.of(step("files.largest", has("Downloads")), step("files.largest", has("Documents")), step("notes.add", has("Downloads"))),
+                    stubs("files.largest", largestBy())),
+            new EvalTask("hard-ru-wifi-chain",
+                    "Найди в заметках всё про wifi, сохрани найденное в ~/wifi.txt, сделай QR-код с паролем от wifi и пришли уведомление, что готово.",
+                    List.of(step("notes.search", has("wifi")), step("files.write", has("wifi.txt"), has("Home-5G")),
+                            step("qr.make", has("sunflower42")), step("notify.send", any())),
+                    stubs("notes.search", text("3. 2026-11-02 10:00  wifi: Home-5G / pass sunflower42"))),
+            new EvalTask("hard-six-steps-report",
+                    "Find where my IP is, get the weather there, convert the temperature to Fahrenheit, write one line like 'City: N °F' to ~/report.txt, copy the same line to the clipboard and notify me.",
+                    List.of(step("network.ip"), step("weather.city", has("Prague")), step("calc.convert", is("3"), oneOf("c", "C", "°C", "celsius"), oneOf("f", "F", "°F", "fahrenheit")),
+                            step("files.write", has("report.txt"), has("Prague", "37.4")), step("clipboard.copy", has("37.4")), step("notify.send", any())),
+                    stubs("network.ip", text(IP), "weather.city", weather(), "calc.convert", text("3 °C = 37.4 °F")))
     );
 }

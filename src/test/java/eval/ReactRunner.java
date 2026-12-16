@@ -65,9 +65,11 @@ final class ReactRunner implements Runner {
         messages.add(Message.user(task.goal()));
         List<EvalTask.Call> calls = new ArrayList<>();
         JsonNode schema = schema();
+        List<String> transcript = new ArrayList<>();
 
         for (int turn = 1; turn <= MAX_MODEL_CALLS; turn++) {
             String reply = model.reply(messages, schema);
+            transcript.add("model: " + reply);
             messages.add(Message.assistant(reply));
             JsonNode node;
             try {
@@ -79,17 +81,19 @@ final class ReactRunner implements Runner {
             String action = node.path("action").asText("");
             List<String> args = new ArrayList<>();
             node.path("args").forEach(arg -> args.add(arg.asText()));
-            if (action.equals(DONE)) return new Result(calls, turn, "done");
+            while (!args.isEmpty() && args.get(args.size() - 1).isBlank()) args.remove(args.size() - 1);
+            if (action.equals(DONE)) return new Result(calls, turn, "done", transcript);
 
             String problem = catalog.checkArgs(action, args);
             if (problem != null) {
                 messages.add(Message.user("Error: " + problem + ". Fix the call."));
+                transcript.add("error: " + problem);
                 continue;
             }
             EvalTask.Call call = new EvalTask.Call(action, List.copyOf(args));
             calls.add(call);
             messages.add(Message.user("Result of " + action + ":\n" + task.output(call)));
         }
-        return new Result(calls, MAX_MODEL_CALLS, "stopped after " + MAX_MODEL_CALLS + " model calls");
+        return new Result(calls, MAX_MODEL_CALLS, "stopped after " + MAX_MODEL_CALLS + " model calls", transcript);
     }
 }

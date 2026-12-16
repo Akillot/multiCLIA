@@ -38,6 +38,8 @@ class PlanEvalTest {
         report.add("");
         int passed = 0;
         int total = 0;
+        int hardPassed = 0;
+        int hardTotal = 0;
         long totalMillis = 0;
         int totalModelCalls = 0;
         for (EvalTask task : EvalTasks.ALL) {
@@ -53,15 +55,22 @@ class PlanEvalTest {
                     modelCalls = result.modelCalls();
                     String mismatch = task.mismatch(result.calls());
                     verdict = mismatch == null ? null : mismatch + " ⟵ " + result.calls() + " (" + result.note() + ")";
+                    if (mismatch != null && Boolean.getBoolean("eval.transcript")) {
+                        verdict += "\n" + String.join("\n", result.transcript().stream()
+                                .map(line -> "        " + (line.length() > 400 ? line.substring(0, 400) + "…" : line)).toList());
+                    }
                 } catch (Exception e) {
                     verdict = "error: " + e.getMessage();
                 }
                 totalMillis += (System.nanoTime() - start) / 1_000_000;
                 totalModelCalls += modelCalls;
                 total++;
+                boolean hard = task.id().startsWith("hard-");
+                if (hard) hardTotal++;
                 if (verdict == null) {
                     taskPassed++;
                     passed++;
+                    if (hard) hardPassed++;
                 } else {
                     failures.add(verdict);
                 }
@@ -74,8 +83,8 @@ class PlanEvalTest {
                 report.add("    - " + failure.replace("\n", " / "));
             });
         }
-        String summary = String.format(Locale.ROOT, "TOTAL %d/%d = %.0f%% · avg %.1f s and %.1f model calls per task",
-                passed, total, 100.0 * passed / Math.max(total, 1), totalMillis / 1000.0 / Math.max(total, 1),
+        String summary = String.format(Locale.ROOT, "TOTAL %d/%d = %.0f%% · simple %d/%d · hard %d/%d · avg %.1f s and %.1f model calls per task",
+                passed, total, 100.0 * passed / Math.max(total, 1), passed - hardPassed, total - hardTotal, hardPassed, hardTotal, totalMillis / 1000.0 / Math.max(total, 1),
                 (double) totalModelCalls / Math.max(total, 1));
         System.out.println(summary);
         report.add("");
