@@ -28,7 +28,7 @@ MultiCLIA is a command-line application for macOS, Linux and Windows that bundle
 
 | Module | What it does |
 |--------|-------------|
-| **AI** | GPT-powered chat and code assistance (OpenAI API) |
+| **AI** | One chat for any AI model that has a command-line tool, cloud or local |
 | **Translate** | Text translation via DeepL API |
 | **Cryptography** | Encryption/decryption utilities (BouncyCastle) |
 | **QR Generator** | Create QR codes from text (ZXing) |
@@ -100,6 +100,40 @@ java -jar MultiCLIA-jar-with-dependencies.jar --version
 ```
 
 Only the result goes to standard output, so it can be piped or saved. Errors go to standard error. The exit code is `0` on success, `1` when the action failed, and `2` when the arguments are not an action.
+
+## AI
+
+`ai` is one chat for any model you connect. MultiCLIA does not talk to the models itself: it runs the command-line tool you already use and passes your question to it, so there are no API keys to store and nothing extra in MultiCLIA.
+
+```
+ai.add claude claude -p
+ai.add local ollama run qwen3:8b --hidethinking
+ai.use local
+ai.ask how do I find large files in a folder?
+```
+
+The command gets your question as its last argument and must print the answer. The first model you add is the one in use; `ai.use` switches. Open `ai` and type `ask` to chat: the model sees the earlier messages, `/new` starts over, an empty line leaves. Models live in `~/.multiclia/ai.json`:
+
+```json
+{
+  "default": "local",
+  "models": {
+    "claude": { "command": ["claude", "-p"] },
+    "local":  { "command": ["ollama", "run", "qwen3:8b", "--hidethinking"], "timeoutSeconds": 120 }
+  }
+}
+```
+
+| Command | What it does |
+|---------|-------------|
+| `ai` | Open the chat page |
+| `ai.ask <prompt...>` | Ask one question; works from the shell too |
+| `ai.add <name> <command...>` | Connect a model by its command |
+| `ai.use <name>` | Choose the model to chat with |
+| `ai.list` | Show connected models |
+| `ai.remove <name>` | Disconnect a model |
+
+An answer that takes longer than 5 minutes is stopped; change it with `timeoutSeconds`.
 
 ## External Apps
 
@@ -184,7 +218,7 @@ src/main/java/
 │   ├── CommandManager.java   # Screen helpers
 │   └── Page.java             # Page model
 └── tools/                    # Feature modules
-    ├── ai/                   # OpenAI integration
+    ├── ai/                   # AI chat hub, models in ai.json
     ├── cryptography/         # Encryption tools
     ├── generate_art/         # ASCII art
     ├── network/              # HTTP & network utils
@@ -201,7 +235,6 @@ src/main/java/
 - **Maven** — build system
 - **JLine 3** — interactive terminal I/O
 - **GraalVM JS** — JavaScript execution engine
-- **OpenAI API** — AI chat capabilities
 - **DeepL API** — translation
 - **BouncyCastle** — cryptographic operations
 - **ZXing** — QR code generation

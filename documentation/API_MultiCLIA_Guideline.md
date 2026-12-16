@@ -7,59 +7,16 @@ you must generate your own API keys. Follow these steps to set up each API.
 
 ---
 
-## 1. ChatGPT API (OpenAI)
+## 1. AI models (no API key needed)
 
-### Step 1: Create an OpenAI Account
-- Visit [OpenAI's Platform](https://platform.openai.com/).
-- Sign in or create a new account.
-
-### Step 2: Generate an API Key
-- Navigate to **API Keys** in your account settings.
-- Click **"Create new secret key"**.
-- Copy the key immediately, as you won’t be able to see it again.
-
-### Step 3: Add Funds to Your OpenAI Account
-- OpenAI services require payment for token usage.
-- Go to the **Billing** section and add funds to your account.
-
-### Step 4: Store the API Key in MultiCLIA
-Once you have the API key, store it in the `.env` file inside the cloned MultiCLIA repository:
+The `ai` page does not use an API key. It runs a command-line tool that you have installed and signed in to, for example `claude -p` or `ollama run qwen3:8b`:
 
 ```sh
-cd MultiCLIA
+ai.add claude claude -p
+ai.ask hello
 ```
 
-```sh
-nano .env
-```
-
-Then, add the following line:
-
-```sh
-OPENAI_API_KEY=your-api-key-here
-```
-
-Save and exit (CTRL + X, then Y, then Enter).
-
-### Step 5: Run this commands in MultiCLIA
-
-```sh
-a
-```
-
-```sh
-i
-```
-
-You should see:
-
-```sh
-Model: gpt-3.5-turbo
-Max Tokens: 200
-Temperature: 0.7
-```
-
-If the setup is correct, MultiCLIA will be able to use ChatGPT successfully!
+See the AI section of the README for details.
 
 ---
 
