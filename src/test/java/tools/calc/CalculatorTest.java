@@ -26,6 +26,7 @@ class CalculatorTest {
     @Test
     void percentFactorialAndImplicitMultiplication() {
         assertEquals("12", calc("15% * 80"));
+        assertEquals("351", calc("15% of 2340"));
         assertEquals("120", calc("5!"));
         assertEquals("6.28318530718", calc("2pi"));
         assertEquals("10", calc("2(3+2)"));

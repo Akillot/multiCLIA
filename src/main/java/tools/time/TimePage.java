@@ -49,7 +49,7 @@ public class TimePage extends Page {
                         .orElseGet(TimeService::now)
                         .format(TimeService.ZONED_FORMAT)),
                 new Action("calendar", "Calendar of a month, today in [brackets]",
-                        List.of(Param.optional("month", "Month like 2026-12, this month by default")),
+                        List.of(Param.optional("month", "Month like 2026-12. Leave it out for this month")),
                         args -> TimeService.calendar(
                                 args.get("month").map(TimeService::month).orElseGet(java.time.YearMonth::now),
                                 java.time.LocalDate.now())));

@@ -22,7 +22,8 @@ final class Calculator {
 
     static double evaluate(String expression) {
         String prepared = expression.strip()
-                .replace('×', '*').replace('·', '*').replace('÷', '/').replace('−', '-').replace("**", "^");
+                .replace('×', '*').replace('·', '*').replace('÷', '/').replace('−', '-').replace("**", "^")
+                .replaceAll("(?i)%\\s*of\\b", "% *");
         if (prepared.isEmpty()) throw new IllegalArgumentException("The expression is empty");
         if (prepared.length() > MAX_LENGTH) throw new IllegalArgumentException("The expression is too long");
         Calculator calculator = new Calculator(prepared);
