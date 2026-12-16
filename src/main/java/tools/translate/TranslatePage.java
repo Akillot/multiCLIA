@@ -23,14 +23,14 @@ import static java.lang.System.out;
 public class TranslatePage extends Page {
 
     public TranslatePage() {
-        super("translate", "Translate", "Translate text with DeepL");
+        super("translate", "Translate", "Translate text with DeepL or your local AI model");
     }
 
     @Override
     public List<Action> actions() {
         return List.of(new Action(
                 "text",
-                "Translate a text with DeepL",
+                "Translate a text with DeepL, or with your local AI model when there is no DeepL key",
                 List.of(Param.required("text", "Text to translate"),
                         Param.required("lang", "Target language code: DE, FR, ES, RU, UK, EN-US, EN-GB…")),
                 args -> TranslateService.translate(args.require("text"), args.require("lang"))));
@@ -54,17 +54,6 @@ public class TranslatePage extends Page {
 
     @Override
     public void displayMenu() {
-        if (getApiKey("DEEPL_API_KEY").isEmpty()) {
-            insertControlChars('n', 1);
-            message("DEEPL_API_KEY is not set" + getColor(getLayoutColor())
-                            + ". Add it in settings → api.",
-                    getRejectionColor(),
-                    getDefaultTextAlignment(),
-                    getDefaultDelay(),
-                    out::println);
-            return;
-        }
-
         marginBorder(1,2);
         clearTerminal();
         displayLogo(getDefaultTextAlignment(),TRANSLATE_ASCII_LOGO);
