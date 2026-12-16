@@ -25,10 +25,15 @@ public final class AiConfig {
     private static final String MODELS = "models";
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    public record Model(String name, List<String> command, Duration timeout, CommandModel.PromptInput input) {
+    public record Model(String name, List<String> command, Duration timeout, CommandModel.PromptInput input,
+                        Path directory) {
 
         public Model(String name, List<String> command, Duration timeout) {
-            this(name, command, timeout, CommandModel.PromptInput.STDIN);
+            this(name, command, timeout, CommandModel.PromptInput.STDIN, null);
+        }
+
+        public Model(String name, List<String> command, Duration timeout, CommandModel.PromptInput input) {
+            this(name, command, timeout, input, null);
         }
 
 
@@ -45,7 +50,7 @@ public final class AiConfig {
         }
 
         public ChatModel toChatModel() {
-            return new CommandModel(name, command, timeout, input);
+            return new CommandModel(name, command, timeout, input, directory);
         }
     }
 
@@ -104,6 +109,7 @@ public final class AiConfig {
         model.command().forEach(command::add);
         if (!model.timeout().equals(DEFAULT_TIMEOUT)) node.put("timeoutSeconds", model.timeout().toSeconds());
         if (model.input() == CommandModel.PromptInput.ARGUMENT) node.put("prompt", "argument");
+        if (model.directory() != null) node.put("directory", model.directory().toString());
 
         boolean becameDefault = !root.path(DEFAULT).isTextual() || !models.has(root.path(DEFAULT).asText());
         if (becameDefault) root.put(DEFAULT, model.name());
@@ -160,7 +166,20 @@ public final class AiConfig {
             case "argument" -> CommandModel.PromptInput.ARGUMENT;
             default -> throw new IllegalArgumentException("'prompt' must be \"stdin\" or \"argument\"");
         };
-        return new Model(name, command, timeout, input);
+        Path directory = null;
+        JsonNode folder = node.path("directory");
+        if (!folder.isMissingNode()) {
+            if (!folder.isTextual() || folder.asText().isBlank()) {
+                throw new IllegalArgumentException("'directory' must be a folder path, e.g. \"~/notes\"");
+            }
+            directory = expandHome(folder.asText());
+        }
+        return new Model(name, command, timeout, input, directory);
+    }
+
+    static Path expandHome(String path) {
+        boolean fromHome = path.equals("~") || path.startsWith("~/") || path.startsWith("~\\");
+        return fromHome ? Path.of(System.getProperty("user.home") + path.substring(1)) : Path.of(path);
     }
 
     private IllegalArgumentException unknown(String name) {

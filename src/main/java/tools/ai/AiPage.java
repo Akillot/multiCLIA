@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 
 import static core.ui.configs.AppearanceConfigs.*;
 import static core.ui.configs.DisplayManager.*;
@@ -21,6 +20,8 @@ import static java.lang.System.out;
 public class AiPage extends Page {
 
     static final String ADD_EXAMPLE = "ai.add claude claude -p";
+    static final int AI_COLOR = 204;
+    static final int CODE_COLOR = 180;
     private static final String NEW_CHAT = "/new";
 
     private final AiConfig config;
@@ -88,7 +89,8 @@ public class AiPage extends Page {
         lines.add("AI models in " + config.file() + ":");
         for (AiConfig.Model model : loaded.models()) {
             String mark = model.name().equals(current) ? " (in use)" : "";
-            lines.add("  " + model.name() + mark + "  " + String.join(" ", model.command()));
+            lines.add("  " + model.name() + mark + "  " + String.join(" ", model.command())
+                    + (model.directory() == null ? "" : "  in " + model.directory()));
         }
         return String.join("\n", lines);
     }
@@ -137,9 +139,7 @@ public class AiPage extends Page {
         Chat chat = new Chat();
         clearTerminal();
         insertControlChars('n', 1);
-        drawEllipse();
-        insertControlChars('n', 1);
-        message("Chat with " + getColor(getMainColor()) + model.name() + getColor(getLayoutColor())
+        message("Chat with " + getColor(AI_COLOR) + model.name() + getColor(getLayoutColor())
                         + ". Type " + getColor(getMainColor()) + NEW_CHAT + getColor(getLayoutColor())
                         + " to start over, press " + getColor(getMainColor()) + "Enter"
                         + getColor(getLayoutColor()) + " on an empty line to leave.",
@@ -147,8 +147,7 @@ public class AiPage extends Page {
 
         while (true) {
             insertControlChars('n', 1);
-            out.print(alignment(getDefaultTextAlignment()) + getColor(getMainColor()) + "you"
-                    + getColor(getLayoutColor()) + " > ");
+            out.print(alignment(getDefaultTextAlignment()) + getColor(getMainColor()) + "> " + getColor(getLayoutColor()));
             String question = readLine().trim();
             if (question.isEmpty()) return true;
             if (question.equalsIgnoreCase(NEW_CHAT)) {
@@ -172,43 +171,12 @@ public class AiPage extends Page {
 
     private static void printAnswer(String name, String answer) {
         String indent = alignment(getDefaultTextAlignment());
-        out.println(indent + getColor(getMainColor()) + name + getColor(getLayoutColor()) + " >");
-        int width = Math.max(20, contentWidth() - getDefaultTextAlignment() - 4);
-        for (String line : wrap(answer, width)) {
+        out.println(indent + getColor(AI_COLOR) + name + RESET);
+        int width = Math.max(20, contentWidth() - indent.length() - 3);
+        Markdown.Style style = new Markdown.Style(getColor(getLayoutColor()), getColor(AI_COLOR), getColor(CODE_COLOR));
+        for (String line : Markdown.render(answer, width, style)) {
             out.println(indent + "  " + getColor(getLayoutColor()) + line + RESET);
         }
-    }
-
-    static List<String> wrap(String text, int width) {
-        List<String> lines = new ArrayList<>();
-        for (String line : text.strip().split("\\R", -1)) {
-            String stripped = line.stripLeading();
-            String indent = line.substring(0, line.length() - stripped.length());
-            if (stripped.isEmpty()) {
-                lines.add("");
-                continue;
-            }
-            StringBuilder current = new StringBuilder(indent);
-            for (String word : stripped.split(" +")) {
-                while (indent.length() + word.length() > width) {
-                    if (current.length() > indent.length()) {
-                        lines.add(current.toString());
-                        current = new StringBuilder(indent);
-                    }
-                    int room = width - indent.length();
-                    lines.add(indent + word.substring(0, room));
-                    word = word.substring(room);
-                }
-                if (current.length() > indent.length() && current.length() + 1 + word.length() > width) {
-                    lines.add(current.toString());
-                    current = new StringBuilder(indent);
-                }
-                if (current.length() > indent.length()) current.append(' ');
-                current.append(word);
-            }
-            lines.add(current.toString());
-        }
-        return lines;
     }
 
     private boolean askWhichToUse() {
@@ -243,28 +211,4 @@ public class AiPage extends Page {
             "║               ║",
             "╚═══════════════╝"
     };
-
-    private static void drawEllipse() {
-        double centerY = 10 / 2.0;
-        double centerX = 10 / 2.0;
-        double radiusY = 10 / 2.0 - 0.5;
-        double radiusX = 10 / 2.0 - 0.5;
-
-        Random rand = new Random();
-
-        int[] colorStartNumber = new int[]{17,53,89,125,161,197};
-        int pickedColor = colorStartNumber[rand.nextInt(colorStartNumber.length)];
-
-        for (int i = 0; i < 10; i++) {
-            out.print(alignment(getDefaultTextAlignment() + 4));
-            for (int j = 0; j < 10; j++) {
-                double normY = (i - centerY) / radiusY;
-                double normX = (j - centerX) / radiusX;
-                if (normX * normX + normY * normY <= 1.0) {
-                    out.print(getRangedRandomBackColor(pickedColor, pickedColor + 35) + "  " + RESET);
-                } else out.print("  ");
-            }
-            insertControlChars('n', 1);
-        }
-    }
 }
