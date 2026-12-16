@@ -1,0 +1,43 @@
+package tools.ai;
+
+import java.io.File;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+public final class FakeChatCli {
+
+    private FakeChatCli() {}
+
+    static List<String> command(String mode) {
+        String classPath = Path.of(FakeChatCli.class.getProtectionDomain().getCodeSource().getLocation().getPath())
+                .toString();
+        return new ArrayList<>(List.of(
+                Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", classPath + File.pathSeparator, FakeChatCli.class.getName(), mode));
+    }
+
+    public static void main(String[] args) throws Exception {
+        PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        String mode = args[0];
+        String prompt = args.length > 1 ? args[args.length - 1] : "";
+        switch (mode) {
+            case "echo" -> out.println("  answer: " + prompt + "  ");
+            case "args" -> out.println(args.length - 1);
+            case "stdin" -> out.println("read " + System.in.readAllBytes().length + " bytes");
+            case "noisy" -> {
+                String line = "x".repeat(1000);
+                for (int i = 0; i < 200; i++) System.err.println(line);
+                out.println("done");
+            }
+            case "fail" -> {
+                System.err.println("not logged in");
+                System.exit(3);
+            }
+            case "slow" -> Thread.sleep(60_000);
+            default -> throw new IllegalArgumentException(mode);
+        }
+    }
+}

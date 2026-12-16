@@ -31,6 +31,11 @@ class BuiltInActionsTest {
                 "time.now [zone]",
                 "crypto.hash <text>",
                 "crypto.password <length> <level>",
+                "ai.ask <prompt...>",
+                "ai.add <name> <command...>",
+                "ai.use <name>",
+                "ai.remove <name>",
+                "ai.list",
                 "weather.city <city>",
                 "banner.draw <text>",
                 "translate.text <text> <lang>"), usages);
