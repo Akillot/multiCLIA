@@ -4,7 +4,14 @@ import core.Page;
 import core.app.Action;
 import core.app.Command;
 import core.app.Param;
+import core.agent.ActionCatalog;
+
+import core.agent.DoTask;
+import core.agent.StepLoop;
+import core.commands.ActionRunner;
+import core.commands.CommandHandler;
 import core.commands.InputSplitter;
+import core.ui.input.ConsoleInput;
 import core.external.ExternalApps;
 import core.ui.Markdown;
 
@@ -27,6 +34,7 @@ public class AiPage extends Page {
     static final int DIM_COLOR = 245;
     static final int ERROR_COLOR = 167;
     private static final String NEW_CHAT = "/new";
+    static final java.time.Duration PLAN_TIMEOUT = java.time.Duration.ofSeconds(120);
 
     private final AiConfig config;
 
@@ -54,6 +62,9 @@ public class AiPage extends Page {
                         List.of(Param.rest("prompt", "Your question")),
                         args -> defaultModel().toChatModel().reply(args.require("prompt")),
                         Action.Output.MARKDOWN),
+                new Action("do", "Let your local model do a task with several apps, e.g. do find the weather where my IP is and note it",
+                        List.of(Param.rest("task", "What to do, in your own words")),
+                        args -> doTask(args.require("task"))),
                 new Action("add", "Connect a model by its command, e.g. " + ADD_EXAMPLE + ", or a local one: " + ENDPOINT_EXAMPLE,
                         List.of(Param.required("name", "Name for the model"),
                                 Param.rest("command", "Command that answers a prompt")),
@@ -88,6 +99,44 @@ public class AiPage extends Page {
             throw new IllegalArgumentException("Not a URL: '" + words.get(1) + "'. Usage: " + ENDPOINT_EXAMPLE);
         }
         return AiConfig.Model.atEndpoint(name, endpoint, words.get(3), AiConfig.DEFAULT_TIMEOUT);
+    }
+
+    String doTask(String task) throws IOException {
+        AiConfig.Model model = defaultModel();
+        if (!model.atEndpoint()) {
+            throw new IllegalStateException("ai.do needs a local model reached by an endpoint, '" + model.name()
+                    + "' is started by a command. Connect one: " + ENDPOINT_EXAMPLE + ", then ai.use local");
+        }
+        ChatEndpoint endpoint = (ChatEndpoint) model.toChatModel();
+        core.agent.Chat chat = (messages, schema) -> endpoint.reply(messages.stream()
+                .map(message -> new ChatEndpoint.Message(message.role(), message.content())).toList(), schema, false, PLAN_TIMEOUT);
+        ActionRunner runner = new ActionRunner(CommandHandler.registry());
+        StepLoop.Executor executor = (action, args) -> {
+            List<String> words = new ArrayList<>();
+            words.add(action);
+            words.addAll(args);
+            return runner.run(words);
+        };
+        DoTask.Console console = new DoTask.Console() {
+            @Override
+            public boolean interactive() {
+                return System.console() != null;
+            }
+
+            @Override
+            public void show(String text) {
+                out.println(text);
+            }
+
+            @Override
+            public Optional<String> ask(String prompt) {
+                List<String> lines = prompt.lines().toList();
+                lines.subList(0, lines.size() - 1).forEach(out::println);
+                out.print(lines.get(lines.size() - 1));
+                return ConsoleInput.readText();
+            }
+        };
+        return new DoTask(chat, ActionCatalog.of(CommandHandler.registry()), executor, console).run(task);
     }
 
     String use(String name) throws IOException {

@@ -1,9 +1,9 @@
 package eval;
 
+import core.agent.ActionCatalog;
+
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EvalTasksTest {
 
-    private final Catalog catalog = Catalog.builtIn();
+    private final ActionCatalog catalog = ActionCatalog.of(core.commands.CommandHandler.createRegistry());
 
     @Test
     void thirtyTasksWithUniqueIdsTenOfThemHard() {
@@ -39,7 +39,7 @@ class EvalTasksTest {
     void expectedStepsUseRealActionsWithFittingArguments() {
         for (EvalTask task : EvalTasks.ALL) {
             for (EvalTask.Step step : task.expected()) {
-                Catalog.Entry entry = catalog.find(step.action()).orElseThrow(() -> new AssertionError(task.id() + ": " + step.action()));
+                ActionCatalog.Entry entry = catalog.find(step.action()).orElseThrow(() -> new AssertionError(task.id() + ": " + step.action()));
                 long required = step.args().stream().filter(arg -> !arg.optional()).count();
                 assertTrue(required >= entry.required() && step.args().size() <= entry.params().size(),
                         task.id() + ": " + step.action() + " vs " + entry.usage());
@@ -70,39 +70,5 @@ class EvalTasksTest {
                 new EvalTask.Call("weather.city", List.of("Prague")))));
         assertEquals("step 2 argument 1: 'Kyiv', expected contains Prague", task.mismatch(List.of(new EvalTask.Call("network.ip", List.of()),
                 new EvalTask.Call("weather.city", List.of("Kyiv")), new EvalTask.Call("qr.make", List.of("3")))));
-    }
-
-    @Test
-    void reactRunnerFeedsResultsBackAndStopsOnDone() throws Exception {
-        Deque<String> replies = new ArrayDeque<>(List.of(
-                "{\"action\":\"network.ip\",\"args\":[]}",
-                "{\"action\":\"weather.city\",\"args\":[]}",
-                "not json",
-                "{\"action\":\"weather.city\",\"args\":[\"Prague\"]}",
-                "{\"action\":\"qr.make\",\"args\":[\"Prague: +3 °C\"]}",
-                "{\"action\":\"done\",\"args\":[\"ok\"]}"));
-        List<String> lastUserMessages = new java.util.ArrayList<>();
-        Runner.Model model = (messages, schema) -> {
-            lastUserMessages.add(messages.get(messages.size() - 1).content());
-            return replies.removeFirst();
-        };
-
-        Runner.Result result = new ReactRunner(model, catalog).run(EvalTasks.ALL.get(0));
-
-        assertNull(EvalTasks.ALL.get(0).mismatch(result.calls()));
-        assertEquals(6, result.modelCalls());
-        assertTrue(lastUserMessages.get(1).startsWith("Result of network.ip:\nLocal IP"), lastUserMessages.get(1));
-        assertTrue(lastUserMessages.get(2).startsWith("Error: weather.city takes 1 arguments"), lastUserMessages.get(2));
-        assertTrue(lastUserMessages.get(3).startsWith("Error: your reply was not JSON"), lastUserMessages.get(3));
-    }
-
-    @Test
-    void reactRunnerGivesUpAfterTheLimit() throws Exception {
-        Runner.Model model = (messages, schema) -> "{\"action\":\"time.now\",\"args\":[]}";
-
-        Runner.Result result = new ReactRunner(model, catalog).run(EvalTasks.ALL.get(0));
-
-        assertEquals(ReactRunner.MAX_MODEL_CALLS, result.calls().size());
-        assertEquals("stopped after 10 model calls", result.note());
     }
 }

@@ -1,7 +1,10 @@
 package eval;
 
+import core.agent.ActionCatalog;
+
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
+import core.agent.Chat;
 import tools.ai.ChatEndpoint;
 
 import java.net.URI;
@@ -27,10 +30,18 @@ class PlanEvalTest {
         Boolean think = Boolean.valueOf(System.getProperty("eval.think", "false"));
         List<String> only = Arrays.stream(System.getProperty("eval.tasks", "").split(",")).filter(s -> !s.isBlank()).toList();
 
-        ChatEndpoint chat = new ChatEndpoint("eval", endpoint, modelName, Duration.ofSeconds(120));
-        Runner.Model model = (messages, schema) -> chat.reply(messages, schema, think, Duration.ofSeconds(120));
-        Catalog catalog = Catalog.builtIn();
-        Runner runner = new ReactRunner(model, catalog);
+        ChatEndpoint endpointChat = new ChatEndpoint("eval", endpoint, modelName, Duration.ofSeconds(120));
+        Chat model = (messages, schema) -> endpointChat.reply(messages.stream()
+                .map(m -> new ChatEndpoint.Message(m.role(), m.content())).toList(), schema, think, Duration.ofSeconds(120));
+        ActionCatalog catalog = ActionCatalog.of(core.commands.CommandHandler.createRegistry());
+        for (String runnerName : System.getProperty("eval.runner", "B").split(",")) {
+            Runner runner = runnerName.strip().equalsIgnoreCase("A") ? new ReactRunner(model, catalog) : new PlanRunnerB(model, catalog);
+            evaluate(runner, catalog, modelName, think, runs, only);
+        }
+    }
+
+    private static void evaluate(Runner runner, ActionCatalog catalog, String modelName, Boolean think, int runs, List<String> only)
+            throws Exception {
 
         List<String> report = new ArrayList<>();
         report.add("# Eval " + runner.name() + " · " + modelName + " · think=" + think + " · " + runs + " runs · "
