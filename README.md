@@ -89,6 +89,18 @@ Put text with spaces in quotes.
 
 Use `←` `→` to edit a line and `↑` `↓` in the main menu to repeat earlier commands. The history lives only until you quit.
 
+### From your shell or scripts
+
+Give an action as arguments, and MultiCLIA prints its result and exits without opening the menu:
+
+```bash
+java -jar MultiCLIA-jar-with-dependencies.jar crypto.hash "hello world"
+java -jar MultiCLIA-jar-with-dependencies.jar time.now UTC
+java -jar MultiCLIA-jar-with-dependencies.jar --version
+```
+
+Only the result goes to standard output, so it can be piped or saved. Errors go to standard error. The exit code is `0` on success, `1` when the action failed, and `2` when the arguments are not an action.
+
 ## External Apps
 
 New features come from outside as [MCP](https://modelcontextprotocol.io) servers, so MultiCLIA itself stays small.
