@@ -119,6 +119,7 @@ The command reads your question from standard input and must print the answer, a
   "default": "local",
   "models": {
     "claude": { "command": ["claude", "-p"] },
+    "notes":  { "command": ["claude", "-p"], "directory": "~/notes" },
     "local":  { "command": ["ollama", "run", "qwen3:8b", "--hidethinking"], "timeoutSeconds": 120 }
   }
 }
@@ -133,7 +134,7 @@ The command reads your question from standard input and must print the answer, a
 | `ai.list` | Show connected models |
 | `ai.remove <name>` | Disconnect a model |
 
-An answer that takes longer than 5 minutes is stopped; change it with `timeoutSeconds`. For a tool that takes the question only as an argument, add `"prompt": "argument"` to its entry. On Windows such a model refuses questions with `" & | < > ^ % !`, because they could change the command.
+An answer that takes longer than 5 minutes is stopped; change it with `timeoutSeconds`. The model runs in the folder where you started MultiCLIA, so a tool like Claude Code can answer questions about that project; set `"directory": "~/notes"` to run it in a fixed folder instead. For a tool that takes the question only as an argument, add `"prompt": "argument"` to its entry. On Windows such a model refuses questions with `" & | < > ^ % !`, because they could change the command.
 
 ## External Apps
 
