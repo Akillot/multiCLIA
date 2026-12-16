@@ -1,7 +1,7 @@
 package tools.ai;
 
-import java.io.File;
 import java.io.PrintStream;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -12,11 +12,15 @@ public final class FakeChatCli {
     private FakeChatCli() {}
 
     static List<String> command(String mode) {
-        String classPath = Path.of(FakeChatCli.class.getProtectionDomain().getCodeSource().getLocation().getPath())
-                .toString();
+        String classPath;
+        try {
+            classPath = Path.of(FakeChatCli.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
         return new ArrayList<>(List.of(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-cp", classPath + File.pathSeparator, FakeChatCli.class.getName(), mode));
+                "-cp", classPath, FakeChatCli.class.getName(), mode));
     }
 
     public static void main(String[] args) throws Exception {
