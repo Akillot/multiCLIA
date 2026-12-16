@@ -1,0 +1,178 @@
+package tools.ai;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+
+public final class AiConfig {
+
+    public static final String FILE_NAME = "ai.json";
+    static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(5);
+    private static final String DEFAULT = "default";
+    private static final String MODELS = "models";
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    public record Model(String name, List<String> command, Duration timeout) {
+
+        public Model {
+            if (name == null || !name.matches("[a-z0-9][a-z0-9_-]*")) {
+                throw new IllegalArgumentException("Model name '" + name
+                        + "' must be lowercase letters, digits, '-' or '_', e.g. claude or local");
+            }
+            if (command == null || command.isEmpty() || command.get(0).isBlank()) {
+                throw new IllegalArgumentException("Model '" + name + "' needs a command, e.g. claude -p");
+            }
+            command = List.copyOf(command);
+        }
+
+        public ChatModel toChatModel() {
+            return new CommandModel(name, command, timeout);
+        }
+    }
+
+    public record Loaded(Optional<String> defaultName, List<Model> models, List<String> problems) {
+
+        public Optional<Model> find(String name) {
+            return models.stream().filter(model -> model.name().equals(name)).findFirst();
+        }
+
+        public Optional<Model> defaultModel() {
+            return defaultName.flatMap(this::find).or(() -> models.stream().findFirst());
+        }
+    }
+
+    private final Path file;
+
+    public AiConfig(Path file) {
+        this.file = file;
+    }
+
+    public Path file() {
+        return file;
+    }
+
+    public synchronized Loaded read() throws IOException {
+        ObjectNode root = readRoot();
+        List<Model> models = new ArrayList<>();
+        List<String> problems = new ArrayList<>();
+
+        JsonNode modelsNode = root.path(MODELS);
+        if (!modelsNode.isMissingNode() && !modelsNode.isObject()) {
+            throw new IOException("'" + MODELS + "' in " + file + " must be an object");
+        }
+        modelsNode.fields().forEachRemaining(entry -> {
+            try {
+                models.add(parse(entry.getKey(), entry.getValue()));
+            } catch (IllegalArgumentException e) {
+                problems.add("AI model '" + entry.getKey() + "' in " + FILE_NAME + " was not loaded: " + e.getMessage());
+            }
+        });
+
+        JsonNode defaultNode = root.path(DEFAULT);
+        Optional<String> defaultName = defaultNode.isTextual() ? Optional.of(defaultNode.asText()) : Optional.empty();
+        return new Loaded(defaultName, models, problems);
+    }
+
+    public synchronized boolean add(Model model) throws IOException {
+        ObjectNode root = readRoot();
+        ObjectNode models = root.withObject("/" + MODELS);
+        if (models.has(model.name())) {
+            throw new IllegalArgumentException("'" + model.name() + "' is already in " + file
+                    + ". Remove it first with ai.remove " + model.name());
+        }
+        ObjectNode node = models.putObject(model.name());
+        ArrayNode command = node.putArray("command");
+        model.command().forEach(command::add);
+        if (!model.timeout().equals(DEFAULT_TIMEOUT)) node.put("timeoutSeconds", model.timeout().toSeconds());
+
+        boolean becameDefault = !root.path(DEFAULT).isTextual() || !models.has(root.path(DEFAULT).asText());
+        if (becameDefault) root.put(DEFAULT, model.name());
+        write(root);
+        return becameDefault;
+    }
+
+    public synchronized void use(String name) throws IOException {
+        ObjectNode root = readRoot();
+        if (!root.path(MODELS).has(name)) throw unknown(name);
+        root.put(DEFAULT, name);
+        write(root);
+    }
+
+    public synchronized void remove(String name) throws IOException {
+        ObjectNode root = readRoot();
+        JsonNode models = root.path(MODELS);
+        if (!models.isObject() || !models.has(name)) throw unknown(name);
+        ((ObjectNode) models).remove(name);
+
+        if (root.path(DEFAULT).asText().equals(name)) {
+            Iterator<String> left = models.fieldNames();
+            if (left.hasNext()) root.put(DEFAULT, left.next());
+            else root.remove(DEFAULT);
+        }
+        write(root);
+    }
+
+    static Model parse(String name, JsonNode node) {
+        if (!node.isObject()) throw new IllegalArgumentException("it must be an object");
+        if (node.has("url") || node.has("apiKey")) {
+            throw new IllegalArgumentException("models reached by an API key are not supported yet, only ones started by a command");
+        }
+        JsonNode commandNode = node.path("command");
+        if (!commandNode.isArray()) {
+            throw new IllegalArgumentException("'command' must be an array of strings, e.g. [\"claude\", \"-p\"]");
+        }
+        List<String> command = new ArrayList<>();
+        for (JsonNode word : commandNode) {
+            if (!word.isTextual()) throw new IllegalArgumentException("'command' must be an array of strings");
+            command.add(word.asText());
+        }
+
+        Duration timeout = DEFAULT_TIMEOUT;
+        JsonNode seconds = node.path("timeoutSeconds");
+        if (!seconds.isMissingNode()) {
+            if (!seconds.canConvertToLong() || seconds.asLong() < 1) {
+                throw new IllegalArgumentException("'timeoutSeconds' must be a whole number above 0");
+            }
+            timeout = Duration.ofSeconds(seconds.asLong());
+        }
+        return new Model(name, command, timeout);
+    }
+
+    private IllegalArgumentException unknown(String name) {
+        return new IllegalArgumentException("No AI model '" + name + "'. Type ai.list to see them");
+    }
+
+    private ObjectNode readRoot() throws IOException {
+        if (!Files.exists(file)) return MAPPER.createObjectNode();
+        JsonNode root;
+        try {
+            root = MAPPER.readTree(Files.readString(file, StandardCharsets.UTF_8));
+        } catch (JsonProcessingException e) {
+            throw new IOException(file + " is not valid JSON: " + e.getOriginalMessage(), e);
+        }
+        if (root == null || root.isMissingNode()) return MAPPER.createObjectNode();
+        if (!root.isObject()) throw new IOException(file + " must be a JSON object");
+        return (ObjectNode) root;
+    }
+
+    private void write(ObjectNode root) throws IOException {
+        Files.createDirectories(file.getParent());
+        Path temp = file.resolveSibling(FILE_NAME + ".tmp");
+        Files.writeString(temp, MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(root) + "\n",
+                StandardCharsets.UTF_8);
+        Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+}

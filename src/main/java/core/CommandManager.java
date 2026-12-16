@@ -28,7 +28,6 @@ public class CommandManager {
     public static ArrayList<String> apiKeyNames = new ArrayList<>();
 
     static {
-        apiKeyNames.add("OPENAI_API_KEY");
         apiKeyNames.add("DEEPL_API_KEY");
         apiKeyNames.add("OPEN_WEATHER_API_KEY");
     }
