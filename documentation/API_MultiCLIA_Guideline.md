@@ -1,91 +1,37 @@
-# How to use APIs in MultiCLIA
+# API keys
 
-MultiCLIA allows you to use different APIs for various features, but for security reasons,
-you must generate your own API keys. Follow these steps to set up each API.
+Two tools use an API key. Everything else in MultiCLIA, including the AI assistant, works without keys.
 
-## Getting Started
+| Key | Tool | Without it |
+|---|---|---|
+| `OPEN_WEATHER_API_KEY` | `weather.city` | Weather says the key is not set |
+| `DEEPL_API_KEY` | `translate.text` | Translation uses your local AI model, if one is connected |
 
----
+## Where keys go
 
-## 1. AI models (no API key needed)
+Put the keys into a file named `.env` in the folder you start MultiCLIA from:
 
-The `ai` page does not use an API key. It runs a command-line tool that you have installed and signed in to, for example `claude -p` or `ollama run qwen3:8b`:
-
-```sh
-ai.add claude claude -p
-ai.ask hello
+```
+OPEN_WEATHER_API_KEY=your-key
+DEEPL_API_KEY=your-key
 ```
 
-See the AI section of the README for details.
+In MultiCLIA, open `settings` and type `api` to see which keys it found. Keep `.env` out of git: this repository already ignores it.
 
----
+## OpenWeather
 
-## 2. OpenWeather API (Weather Information)
+1. Sign up at [openweathermap.org](https://openweathermap.org).
+2. Open **API keys** in your account and copy the default key, or create a new one.
+3. Add it to `.env` and try `weather.city London`.
 
-### Step 1: Create an OpenWeather Account
-- Visit [OpenWeather](https://openweathermap.org).
-- Sign up or log in.
+A new key can take a few hours to start working. Until then OpenWeather rejects it, and MultiCLIA says so.
 
-### Step 2: Generate an API Key
-- Navigate to API keys in your account dashboard.
-- Click "Generate" to create a new API key.
-- Copy and store the key securely.
+## DeepL
 
-### Step 3: Store the API Key in MultiCLIA
-Edit the .env file:
+1. Sign up at [deepl.com/pro-api](https://www.deepl.com/pro-api). The free plan is enough.
+2. Copy the key from your account.
+3. Add it to `.env` and try `translate.text "good morning" DE`.
 
-```sh
-nano .env
-```
-Add this line:
-```sh
-OPEN_WEATHER_API_KEY=your-api-key-here
-```
-Save and exit (CTRL + X, then Y, then Enter).
+## AI models
 
-### Step 4: Run MultiCLIA Weather Command
-Start MultiCLIA and enter:
-```sh
-weather
-```
-Enter the city name when prompted. If configured correctly, you will see the weather details.
-
----
-
-## 3. DeepL API (Translation)
-
-### Step 1: Create a DeepL Account
-- Visit [DeepL](https://www.deepl.com/en/your-account)
-- Sign up or log in.
-
-### Step 2: Get a Free API Key
-- Navigate to the API section.
-- Select the Free or Pro plan.
-- Copy the API key.
-
-### Step 3: Store the API Key in MultiCLIA
-Edit the .env file:
-```sh
-nano .env
-```
-Add this line:
-```sh
-DEEPL_API_KEY=your-api-key-here
-```
-Save and exit (CTRL + X, then Y, then Enter).
-
-### Step 4: Run MultiCLIA Translation Command
-Start MultiCLIA and enter:
-```sh
-translate
-```
-
-Enter the text to translate and the target language (e.g., EN for English, DE for German).
-If everything is set up correctly, MultiCLIA will display the translation.
-
----
-
-## Notes
-- Never share your API keys publicly (e.g., on GitHub). Use a .gitignore file to exclude .env.
-
-- If an API isn't working, double-check that your key is valid and that you've added it correctly to .env
+The AI assistant needs no key. It runs a command-line tool you are already signed in to, such as `claude -p`, or talks to a local Ollama server. See the [AI section of the README](../README.md#ai).

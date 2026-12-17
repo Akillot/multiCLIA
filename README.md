@@ -1,7 +1,4 @@
-<p align="center">
-  <img src="multiclia.png" width="750" height="800" />
-</p>
-
+<h1 align="center">MultiCLIA</h1>
 
 <p align="center">
   <strong>A multifunctional CLI application that turns your terminal into a Swiss Army knife.</strong>
@@ -20,7 +17,9 @@
 
 ## What is MultiCLIA?
 
-MultiCLIA is a command-line application for macOS, Linux and Windows that bundles everyday developer tools into a single interactive interface. Instead of switching between browser tabs, scripts, and CLI utilities — you get one terminal app with a navigable menu system.
+MultiCLIA is a command-line application for macOS, Linux and Windows that bundles everyday developer tools into one interactive terminal app, with an AI assistant that can use those tools for you. Every tool works the same way from the menu, from your shell, for MCP clients such as Claude Code, and for the AI assistant.
+
+> **Status:** MultiCLIA is feature-complete as of 5.1.0. Bugs are still fixed, new features are not planned. New tools can still be added from outside as [external apps](#external-apps).
 
 ---
 
@@ -30,13 +29,14 @@ MultiCLIA is a command-line application for macOS, Linux and Windows that bundle
 |--------|-------------|
 | **AI** | One chat for any AI model that has a command-line tool, cloud or local |
 | **Translate** | Text translation via DeepL, or your local AI model when there is no DeepL key |
-| **Cryptography** | Encryption/decryption utilities (BouncyCastle) |
-| **QR Generator** | Create QR codes from text (ZXing) |
-| **Network** | Network diagnostics and HTTP tools (OkHttp) |
-| **Weather** | Weather data lookup |
-| **Art Generator** | ASCII art generation (JFiglet) |
-| **Terminal Emulation** | Terminal simulation tools |
-| **Time** | Time and date utilities |
+| **Cryptography** | Hashes, passwords, encryption and decryption |
+| **QR** | QR codes from text, drawn in the terminal |
+| **Network** | Your IP, open ports, ping, traceroute, DNS, HTTP requests |
+| **Weather** | Current weather in a city (OpenWeather key) |
+| **Banner** | Big ASCII letters |
+| **Terminal** | Run shell commands without leaving MultiCLIA |
+| **Time** | Time in any zone, calendar, timer |
+| **Settings** | Colors, prompt symbol, memory, CPU, API keys |
 | **Files** | List, find, read and save files; the largest files in a folder |
 | **Clipboard** | Copy a text to the clipboard or read it (macOS, Windows, Linux with xclip or wl-clipboard) |
 | **Notes** | Short notes kept in `~/.multiclia/notes.json` |
@@ -46,12 +46,28 @@ MultiCLIA is a command-line application for macOS, Linux and Windows that bundle
 
 ## Quick Start
 
-### Requirements
+You need **Java 17** or newer and macOS, Linux or Windows 10/11.
 
-- **Java 17** or higher
-- macOS, Linux or Windows 10/11 (Windows support is new: please report what looks wrong)
+### Homebrew (macOS)
 
-### Install from source
+```bash
+brew install akillot/multiclia/multiclia
+multiclia
+```
+
+Homebrew installs Java for you.
+
+### Download the jar
+
+Download `MultiCLIA-jar-with-dependencies.jar` from the [latest release](https://github.com/Akillot/MultiCLIA/releases/latest) and run:
+
+```bash
+java -jar MultiCLIA-jar-with-dependencies.jar
+```
+
+On Windows, also download `MultiCLIA.cmd`, put it next to the jar and double-click it. Windows Terminal shows the frames best; the old `cmd.exe` window may lack some of the characters. Java for Windows: `winget install Microsoft.OpenJDK.21`.
+
+### Build from source
 
 ```bash
 git clone https://github.com/Akillot/MultiCLIA.git
@@ -59,16 +75,9 @@ cd MultiCLIA
 ./start.sh
 ```
 
-On Windows run `start.cmd` instead of `./start.sh`. Use Windows Terminal for the best look: the old `cmd.exe` window may not have a font with all the frame characters.
+On Windows run `start.cmd`. Building needs Maven.
 
-### Install via Homebrew (macOS)
-
-```bash
-brew install akillot/multiclia/multiclia
-multiclia
-```
-
-> **Note:** Homebrew formula may have issues on some setups. Contributions welcome.
+API keys for weather and DeepL go into a `.env` file in the folder you start MultiCLIA from; see the [API guide](./documentation/API_MultiCLIA_Guideline.md). Everything else works without keys.
 
 ## Commands
 
@@ -169,7 +178,7 @@ ai.ask make the main color green
 The main color is now green (46).
 ```
 
-It works with the model in use: a local one by `--endpoint`, or a command such as `claude -p`, which is started once per step. When an action fails, the model sees the error and can try another way; a call that already failed or already worked is not run again, and it stops after 3 useless replies or 12 replies in all. Without a terminal to ask in, as when the output is piped, steps that change things are not run. On a set of 30 tasks across several apps, `qwen3:8b` finished 88% of them, all of the simple ones.
+It works with the model in use: a local one by `--endpoint`, or a command such as `claude -p`, which is started once per step. When an action fails, the model sees the error and can try another way; a call that already failed or already worked is not run again, and it stops after 3 useless replies or 12 replies in all. Without a terminal to ask in, as when the output is piped, steps that change things are not run. On 30 tasks across several apps, run 3 times each, `qwen3:8b` finished 84% of the runs: 59 of 60 simple ones and 17 of 30 that need three or more steps.
 
 Without a DeepL key, `translate.text` uses your local model, so translation works offline too.
 
@@ -257,58 +266,59 @@ dice.roll 6 3
 
 > **Security:** an external app is not sandboxed. It runs with your permissions and can read and change your files. MultiCLIA asks before the first run and again when the app's files or its entry in `mcp.json` change. A server you connect with `apps.add-mcp` is allowed at once, because you typed its command yourself. `settings.trust` turns the question off for all apps.
 
+## How it works
+
+Every tool is a list of **actions**: a name, parameters, a description, a handler, and a flag that says whether it changes anything. Four front ends read the same list, so a tool written once works everywhere:
+
+```
+                    ┌───────────── menu and Tab completion
+                    ├───────────── shell: java -jar … crypto.hash abc
+ Action  ──────────►├───────────── MCP server: --mcp (only actions that change nothing)
+ name, params,      └───────────── AI assistant: ai.ask (asks before actions that change things)
+ handler, changes
+        ▲
+        └── external apps: any MCP server becomes a list of actions too
+```
+
+`ai.ask` runs a step loop built for small local models: the model answers with one JSON action at a time, sees each result, and finishes with `done`. The loop refuses calls that already failed or already worked, stops after 3 useless replies or 12 calls, and shortens old results so a long task fits a 16k context. An eval of 30 tasks measures it on `qwen3:8b`.
+
+More in [Architecture](./documentation/Architecture.md).
+
 ## Project Structure
 
 ```
 src/main/java/
-├── core/                     # Application core
-│   ├── init/                 # App launcher and bootstrapping
-│   ├── app/                  # App, Action, Param, Args, AppRegistry
-│   ├── commands/             # Built-in commands, action calls
-│   ├── external/             # External apps: manifest, trust, MCP client
-│   ├── ui/                   # Interactive menu and navigation
-│   ├── CommandManager.java   # Screen helpers
-│   └── Page.java             # Page model
-└── tools/                    # Feature modules
-    ├── ai/                   # AI chat hub, models in ai.json
-    ├── cryptography/         # Encryption tools
-    ├── generate_art/         # ASCII art
-    ├── network/              # HTTP & network utils
-    ├── qr/                   # QR code generation
-    ├── terminal_emulation/   # Terminal tools
-    ├── time/                 # Date/time utilities
-    ├── translate/            # DeepL or local-model translation
-    └── weather/              # Weather data
+├── core/
+│   ├── init/        # Launcher: menu, one action from the shell, --mcp
+│   ├── app/         # App, Action, Param, Args, AppRegistry
+│   ├── commands/    # Parsing a line and running an action
+│   ├── agent/       # ai.ask: action catalog, step loop, confirmation
+│   ├── mcp/         # MultiCLIA as an MCP server
+│   ├── external/    # External apps: MCP client, manifests, trust
+│   └── ui/          # Menu, pages, colors, markdown, input
+└── tools/           # One package per app: ai, calc, clipboard, cryptography,
+                     # files, generate_art, network, notes, notify, qr,
+                     # terminal_emulation, time, translate, weather, web
 ```
 
 ## Tech Stack
 
-- **Java 17** — core language
-- **Maven** — build system
-- **JLine 3** — interactive terminal I/O
-- **GraalVM JS** — JavaScript execution engine
-- **DeepL API** — translation
-- **BouncyCastle** — cryptographic operations
-- **ZXing** — QR code generation
-- **OkHttp** — HTTP client
-- **Gson / Jackson** — JSON processing
+- **Java 17**, **Maven**
+- **JLine 3** and **Jansi**: line editing, history, Tab completion, colors
+- **Jackson**: JSON, including the MCP protocol on both sides
+- **java.net.http**: HTTP for the weather, web pages and local models
+- **ZXing**: QR codes
+- **DeepL Java**: translation when a DeepL key is set
+- **JUnit 5** and **Mockito**: 418 tests; GitHub Actions on macOS, Linux and Windows
 
 ## Documentation
 
-Detailed guides are available in the [`/documentation`](./documentation) directory:
-
-- [API Guideline](./documentation/API_MultiCLIA_Guideline.md) — API integration reference
-- [Extension Guideline](./documentation/Extension_Guideline.md) — how to build new modules
-- [Reference Guideline](./documentation/Reference_Guideline.md) — general reference
+- [Architecture](./documentation/Architecture.md): how actions, the front ends and the AI step loop fit together, and how to add a built-in app
+- [API keys](./documentation/API_MultiCLIA_Guideline.md): weather and DeepL keys
 
 ## Contributing
 
-Contributions are welcome. If you want to add a new tool module:
-
-1. Fork the repo
-2. Create a new package under `src/main/java/tools/`
-3. Extend `Page` and add it to `TOOLS` in `CommandHandler.java`
-4. Submit a PR
+MultiCLIA is feature-complete, so bug reports are the most useful contribution: open an issue with what you typed, what you expected, and your OS. A new tool is best written as an [external app](#external-apps), which needs no change to MultiCLIA.
 
 ## License
 
